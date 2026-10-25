@@ -908,9 +908,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
 
     <div class="hero-footer-meta">
-      <div>
-        <strong><?= htmlspecialchars($sysAppTitle) ?></strong>
-      </div>
       <div style="display: flex; align-items: center;">
         <span class="hero-status-indicator" style="margin-right: 6px;"></span>
         <span>Sistem Operasional Online &bull; Siaga 24/7</span>
