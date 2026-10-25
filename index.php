@@ -250,6 +250,70 @@ if ($isAdmin) {
     }
 }
 
+// 4. Data Intelijen Terpadu (KPI, Vault, Status PM, & Waktu Operasional)
+$currentHour = (int)date('H');
+$currentShiftTimeSlot = ($currentHour >= 8 && $currentHour < 20) ? 'Shift Pagi (08:00 - 20:00 WIB)' : 'Shift Malam (20:00 - 08:00 WIB)';
+
+// A. KPI Query
+$myKpi = null;
+$teamKpi = null;
+try {
+    if (!$isAdmin) {
+        $stmtMyKpi = $pdo->prepare("SELECT total_score, grade, status FROM kpi_evaluations WHERE user_id = ? AND period = ? AND status = 'published' LIMIT 1");
+        $stmtMyKpi->execute([$userId, (string)date('Y')]);
+        $myKpi = $stmtMyKpi->fetch();
+    } else {
+        $stmtTeamKpi = $pdo->prepare("SELECT AVG(total_score) as avg_score, COUNT(id) as evaluated_count FROM kpi_evaluations WHERE period = ? AND status = 'published'");
+        $stmtTeamKpi->execute([(string)date('Y')]);
+        $teamKpi = $stmtTeamKpi->fetch();
+    }
+} catch (\Throwable $eKpi) {}
+
+// B. Brankas Dokumen (Vault) Metrics
+$vaultStats = ['doc_count' => 0, 'saved_bytes' => 0, 'saved_pct' => 0];
+try {
+    $stmtVault = $pdo->query("SELECT COUNT(*) as c, SUM(file_size_raw) as raw_sz, SUM(file_size_compressed) as comp_sz FROM user_documents");
+    $vRow = $stmtVault->fetch();
+    if ($vRow) {
+        $raw = (int)($vRow['raw_sz'] ?? 0);
+        $comp = (int)($vRow['comp_sz'] ?? 0);
+        $saved = ($raw > $comp) ? ($raw - $comp) : 0;
+        $vaultStats['doc_count'] = (int)($vRow['c'] ?? 0);
+        $vaultStats['saved_bytes'] = $saved;
+        $vaultStats['saved_pct'] = ($raw > 0) ? round(($saved / $raw) * 100, 1) : 0;
+    }
+} catch (\Throwable $eVault) {}
+
+// C. PM Findings Health Ratio (Normal OK vs Anomali NOK)
+$pmOkCount = 0;
+$pmNokCount = 0;
+require_once __DIR__ . '/includes/checklist_data.php';
+foreach ($reports as $r) {
+    $findings = get_report_findings_summary($r);
+    if (!empty($findings['has_nok'])) {
+        $pmNokCount++;
+    } else {
+        $pmOkCount++;
+    }
+}
+$pmTotalChecked = $pmOkCount + $pmNokCount;
+$pmOkPercent = ($pmTotalChecked > 0) ? round(($pmOkCount / $pmTotalChecked) * 100, 1) : 100;
+
+// D. Kapasitas Database
+$dbDriver = strtolower($pdo->getAttribute(PDO::ATTR_DRIVER_NAME));
+$dbSizeFormatted = '-';
+try {
+    if ($dbDriver === 'sqlite') {
+        $dbPath = __DIR__ . '/database/apsd.sqlite';
+        if (file_exists($dbPath)) {
+            $dbSizeFormatted = round(filesize($dbPath) / (1024 * 1024), 2) . ' MB';
+        }
+    } else {
+        $dbSizeBytes = (int)$pdo->query("SELECT SUM(data_length + index_length) FROM information_schema.TABLES WHERE table_schema = DATABASE()")->fetchColumn();
+        $dbSizeFormatted = round($dbSizeBytes / (1024 * 1024), 2) . ' MB';
+    }
+} catch (\Throwable $eDb) {}
+
 include __DIR__ . '/includes/header.php';
 ?>
 
@@ -267,13 +331,29 @@ include __DIR__ . '/includes/header.php';
     </div>
   <?php endif; ?>
 
+  <!-- Live Operational Command Bar (Semua Role) -->
+  <div class="live-ops-bar dash-animate-item dash-delay-1">
+    <div class="live-ops-left">
+      <span class="pulse-radar-dot" title="Sistem Operasional NOC Aktif"></span>
+      <span class="live-ops-clock-text" id="live_clock_wib">Memuat Waktu...</span>
+      <span class="live-ops-badge badge-shift"><?= htmlspecialchars($currentShiftTimeSlot) ?></span>
+      <span class="live-ops-badge badge-db" title="Ukuran database aktif"><?= app_icon('database', 12) ?> DB: <?= htmlspecialchars($dbSizeFormatted) ?></span>
+    </div>
+    <div class="live-ops-right">
+      <?php if ($vaultStats['saved_pct'] > 0): ?>
+        <span class="live-ops-stat" title="Efisiensi kompresi gambar brankas"><?= app_icon('zap', 12) ?> Brankas: Hemat <strong><?= $vaultStats['saved_pct'] ?>%</strong></span>
+      <?php endif; ?>
+      <span class="live-ops-stat"><?= app_icon('shield', 12) ?> SBU ICT KNO Bandara</span>
+    </div>
+  </div>
+
   <?php if (!$isAdmin): ?>
     <!-- ==================================================================== -->
     <!-- DASHBOARD TEKNISI LAPANGAN (USER BIASA)                              -->
     <!-- ==================================================================== -->
 
     <!-- Hero Header Teknisi -->
-    <div class="hero-header" style="background: linear-gradient(135deg, var(--primary) 0%, #005f73 100%); border-radius: var(--radius-lg); padding: 1.5rem 1.75rem; color: #ffffff; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; box-shadow: var(--shadow-sm);">
+    <div class="hero-header dash-animate-item dash-delay-1" style="background: linear-gradient(135deg, var(--primary) 0%, #005f73 100%); border-radius: var(--radius-lg); padding: 1.5rem 1.75rem; color: #ffffff; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; box-shadow: var(--shadow-sm);">
       <div>
         <div class="hero-badge" style="display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.18); padding: 3px 10px; border-radius: 9999px; font-size: 0.76rem; font-weight: 700; margin-bottom: 0.5rem; letter-spacing: 0.02em;">
           <?= app_icon('user', 13) ?> Teknisi Lapangan NOC KNO &bull; <?= APP_VERSION ?>
@@ -282,7 +362,7 @@ include __DIR__ . '/includes/header.php';
           Halo, <?= htmlspecialchars($currentUser['full_name'] ?: $currentUser['username']) ?>!
         </h2>
         <p style="font-size: 0.84rem; opacity: 0.92; max-width: 650px; line-height: 1.5; margin: 0;">
-          Selamat bertugas. Pantau sesi shift Anda hari ini, catat logbook kegiatan harian secara berkala, dan lengkapi checklist Preventive Maintenance.
+          Selamat bertugas. Pantau sesi shift Anda hari ini, catat logbook kegiatan harian, lengkapi checklist Preventive Maintenance, serta kelola dokumen resmi Anda.
         </p>
       </div>
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
@@ -297,7 +377,7 @@ include __DIR__ . '/includes/header.php';
     <?php if ($userActiveShift): 
       $sInfo = get_shift_info($userActiveShift['shift_type']);
     ?>
-      <div class="dash-shift-card dash-shift-card-active">
+      <div class="dash-shift-card dash-shift-card-active dash-animate-item dash-delay-2">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
           <div>
             <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 0.4rem;">
@@ -327,7 +407,7 @@ include __DIR__ . '/includes/header.php';
         </div>
       </div>
     <?php else: ?>
-      <div class="dash-shift-card dash-shift-card-empty">
+      <div class="dash-shift-card dash-shift-card-empty dash-animate-item dash-delay-2">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
           <div>
             <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 0.4rem;">
@@ -354,83 +434,119 @@ include __DIR__ . '/includes/header.php';
       </div>
     <?php endif; ?>
 
-    <!-- Action Grid Cepat Teknisi (4 Cards) -->
-    <div class="quick-start-grid">
-      <a href="daily_activity" class="quick-start-card" style="--card-accent: var(--primary);">
-        <div>
-          <div class="quick-start-header">
-            <div class="quick-start-icon" style="background: var(--primary-subtle); color: var(--primary);">
-              <?= app_icon('clock', 24) ?>
-            </div>
-            <div>
-              <h3 class="quick-start-title">Daily Activity NOC</h3>
-              <p class="quick-start-desc">Pencatatan kegiatan harian shift kerja (OH, Pagi, Malam), dokumentasi visual foto lapangan, dan serah terima shift.</p>
-            </div>
+    <!-- Pusat Modul Cepat Teknisi (6 Cards Command Hub) -->
+    <div class="dash-hub-grid dash-animate-item dash-delay-2">
+      <!-- 1. Daily Activity -->
+      <a href="daily_activity" class="dash-hub-card" style="--hub-accent: var(--primary); --hub-accent-rgb: 0, 128, 128; --hub-icon-bg: var(--primary-subtle);">
+        <div class="dash-hub-header">
+          <div class="dash-hub-icon-wrapper">
+            <?= app_icon('clock', 22) ?>
+          </div>
+          <div>
+            <h3 class="dash-hub-title">Daily Activity NOC</h3>
+            <span class="dash-hub-subtitle">Logbook Shift Kerja</span>
           </div>
         </div>
-        <div class="quick-start-footer">
-          <span class="quick-start-badge" style="background: var(--primary-subtle); color: var(--primary);">LOGBOOK SHIFT</span>
-          <span class="quick-start-action">Buka Logbook &rarr;</span>
+        <p class="dash-hub-desc">Pencatatan kegiatan rutin, serah terima shift (handover), dan dokumentasi visual foto lapangan multi-upload.</p>
+        <div class="dash-hub-footer">
+          <span class="dash-hub-badge">LOGBOOK SHIFT</span>
+          <span class="dash-hub-action">Buka Logbook &rarr;</span>
         </div>
       </a>
 
-      <a href="form_indoor" class="quick-start-card quick-start-indoor">
-        <div>
-          <div class="quick-start-header">
-            <div class="quick-start-icon">
-              <?= app_icon('building', 24) ?>
-            </div>
-            <div>
-              <h3 class="quick-start-title">Checklist PM Indoor</h3>
-              <p class="quick-start-desc">Formulir inspeksi perangkat shelter IBC Telkomsel (7 Halaman). Pengukuran tegangan, catu daya, dan temperatur ruangan.</p>
-            </div>
+      <!-- 2. Checklist PM Indoor -->
+      <a href="form_indoor" class="dash-hub-card" style="--hub-accent: #0284c7; --hub-accent-rgb: 2, 132, 199; --hub-icon-bg: #e0f2fe;">
+        <div class="dash-hub-header">
+          <div class="dash-hub-icon-wrapper">
+            <?= app_icon('building', 22) ?>
+          </div>
+          <div>
+            <h3 class="dash-hub-title">Checklist PM Indoor</h3>
+            <span class="dash-hub-subtitle">Shelter IBC Telkomsel</span>
           </div>
         </div>
-        <div class="quick-start-footer">
-          <span class="quick-start-badge">7 HALAMAN STANDAR</span>
-          <span class="quick-start-action">Mulai Checklist &rarr;</span>
+        <p class="dash-hub-desc">Inspeksi komprehensif 7 Halaman standar shelter: tegangan AC/DC, suhu, catu daya, dan baterai cadangan.</p>
+        <div class="dash-hub-footer">
+          <span class="dash-hub-badge">7 HALAMAN</span>
+          <span class="dash-hub-action">Mulai PM &rarr;</span>
         </div>
       </a>
 
-      <a href="form_outdoor" class="quick-start-card quick-start-outdoor">
-        <div>
-          <div class="quick-start-header">
-            <div class="quick-start-icon">
-              <?= app_icon('tower', 24) ?>
-            </div>
-            <div>
-              <h3 class="quick-start-title">Checklist PM Outdoor</h3>
-              <p class="quick-start-desc">Formulir inspeksi pole PJU & tower site (13 Halaman). Pemeriksaan fisik tiang, grounding, PLN, dan 6 foto per halaman.</p>
-            </div>
+      <!-- 3. Checklist PM Outdoor -->
+      <a href="form_outdoor" class="dash-hub-card" style="--hub-accent: #16a34a; --hub-accent-rgb: 22, 163, 74; --hub-icon-bg: #dcfce7;">
+        <div class="dash-hub-header">
+          <div class="dash-hub-icon-wrapper">
+            <?= app_icon('tower', 22) ?>
+          </div>
+          <div>
+            <h3 class="dash-hub-title">Checklist PM Outdoor</h3>
+            <span class="dash-hub-subtitle">Pole PJU &amp; Tower Site</span>
           </div>
         </div>
-        <div class="quick-start-footer">
-          <span class="quick-start-badge">13 HALAMAN STANDAR</span>
-          <span class="quick-start-action">Mulai Checklist &rarr;</span>
+        <p class="dash-hub-desc">Inspeksi 13 Halaman tiang PJU & shelter outdoor: struktur fisik, grounding, KWH PLN, dan 6 foto per halaman.</p>
+        <div class="dash-hub-footer">
+          <span class="dash-hub-badge">13 HALAMAN</span>
+          <span class="dash-hub-action">Mulai PM &rarr;</span>
         </div>
       </a>
 
-      <a href="profile" class="quick-start-card" style="--card-accent: #6b21a8;">
-        <div>
-          <div class="quick-start-header">
-            <div class="quick-start-icon" style="background: #f3e8ff; color: #6b21a8;">
-              <?= app_icon('user', 24) ?>
-            </div>
-            <div>
-              <h3 class="quick-start-title">Profil &amp; Akun Saya</h3>
-              <p class="quick-start-desc">Kelola nama resmi akun Anda, perbarui kontak telepon/email, dan lakukan penggantian password akun secara mandiri.</p>
-            </div>
+      <!-- 4. Rapor Kinerja & KPI Saya -->
+      <a href="kpi" class="dash-hub-card" style="--hub-accent: #7c3aed; --hub-accent-rgb: 124, 58, 237; --hub-icon-bg: #ede9fe;">
+        <div class="dash-hub-header">
+          <div class="dash-hub-icon-wrapper">
+            <?= app_icon('award', 22) ?>
+          </div>
+          <div>
+            <h3 class="dash-hub-title">Rapor Kinerja &amp; KPI</h3>
+            <span class="dash-hub-subtitle">Evaluasi Performa</span>
           </div>
         </div>
-        <div class="quick-start-footer">
-          <span class="quick-start-badge" style="background: #f3e8ff; color: #6b21a8;">PENGATURAN AKUN</span>
-          <span class="quick-start-action" style="color: #6b21a8;">Kelola Profil &rarr;</span>
+        <p class="dash-hub-desc">Pantau capaian skor KPI tahunan Anda, transparansi bobot penilaian, riwayat evaluasi, dan rekomendasi supervisor.</p>
+        <div class="dash-hub-footer">
+          <span class="dash-hub-badge"><?= !empty($myKpi) ? 'SKOR: ' . $myKpi['total_score'] . ' (' . $myKpi['grade'] . ')' : 'KPI ' . date('Y') ?></span>
+          <span class="dash-hub-action">Lihat Rapor &rarr;</span>
+        </div>
+      </a>
+
+      <!-- 5. Brankas Dokumen (Vault) -->
+      <a href="documents" class="dash-hub-card" style="--hub-accent: #d97706; --hub-accent-rgb: 217, 119, 6; --hub-icon-bg: #fef3c7;">
+        <div class="dash-hub-header">
+          <div class="dash-hub-icon-wrapper">
+            <?= app_icon('folder', 22) ?>
+          </div>
+          <div>
+            <h3 class="dash-hub-title">Brankas Dokumen</h3>
+            <span class="dash-hub-subtitle">Vault &amp; Berkas Resmi</span>
+          </div>
+        </div>
+        <p class="dash-hub-desc">Arsip aman sertifikat kompetensi, surat tugas, SOP, berkas resmi terkompresi otomatis dan bebas batas penyimpanan.</p>
+        <div class="dash-hub-footer">
+          <span class="dash-hub-badge"><?= (int)$vaultStats['doc_count'] ?> DOKUMEN</span>
+          <span class="dash-hub-action">Buka Brankas &rarr;</span>
+        </div>
+      </a>
+
+      <!-- 6. Arsip & Riwayat PM -->
+      <a href="reports" class="dash-hub-card" style="--hub-accent: #0f766e; --hub-accent-rgb: 15, 118, 110; --hub-icon-bg: #ccfbf1;">
+        <div class="dash-hub-header">
+          <div class="dash-hub-icon-wrapper">
+            <?= app_icon('clipboard-list', 22) ?>
+          </div>
+          <div>
+            <h3 class="dash-hub-title">Riwayat Checklist PM</h3>
+            <span class="dash-hub-subtitle">Arsip Laporan Saya</span>
+          </div>
+        </div>
+        <p class="dash-hub-desc">Pencarian dan peninjauan riwayat formulir checklist PM yang telah diselesaikan beserta unduh cetak format PDF resmi.</p>
+        <div class="dash-hub-footer">
+          <span class="dash-hub-badge">ARSIP PM</span>
+          <span class="dash-hub-action">Lihat Arsip &rarr;</span>
         </div>
       </a>
     </div>
 
     <!-- Statistik Kontribusi Pribadi Teknisi Bulan Ini -->
-    <div style="margin-bottom: 1.5rem;">
+    <div class="dash-animate-item dash-delay-3" style="margin-bottom: 1.5rem;">
       <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem;">
         <h4 style="font-size: 0.95rem; font-weight: 800; color: var(--text-main); margin: 0; display: flex; align-items: center; gap: 6px;">
           <?= app_icon('activity', 16, 'text-primary') ?>
@@ -491,7 +607,7 @@ include __DIR__ . '/includes/header.php';
     </div>
 
     <!-- Riwayat Sesi Shift Terakhir Saya -->
-    <div class="card mb-4" style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden;">
+    <div class="card mb-4 dash-animate-item dash-delay-4" style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden;">
       <div class="card-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 1rem 1.25rem; background: var(--bg-alt); border-bottom: 1px solid var(--border);">
         <div>
           <h4 style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin: 0; display: flex; align-items: center; gap: 6px;">
@@ -591,16 +707,16 @@ include __DIR__ . '/includes/header.php';
     <!-- ==================================================================== -->
 
     <!-- Hero Header Eksekutif -->
-    <div class="hero-header" style="background: linear-gradient(135deg, var(--primary) 0%, #005f73 100%); border-radius: var(--radius-lg); padding: 1.5rem 1.75rem; color: #ffffff; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; box-shadow: var(--shadow-sm);">
+    <div class="hero-header dash-animate-item dash-delay-1" style="background: linear-gradient(135deg, var(--primary) 0%, #005f73 100%); border-radius: var(--radius-lg); padding: 1.5rem 1.75rem; color: #ffffff; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; box-shadow: var(--shadow-sm);">
       <div>
         <div class="hero-badge" style="display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.18); padding: 3px 10px; border-radius: 9999px; font-size: 0.76rem; font-weight: 700; margin-bottom: 0.5rem; letter-spacing: 0.02em;">
-          <?= app_icon('shield', 13) ?> Pusat Kendali Eksekutif &bull; <?= APP_VERSION ?>
+          <?= app_icon('shield', 13) ?> Pusat Kendali Eksekutif NOC &bull; <?= APP_VERSION ?>
         </div>
         <h2 style="font-size: 1.45rem; font-weight: 800; margin: 0 0 0.35rem 0; letter-spacing: -0.02em;">
-          Monitoring Operasional NOC &amp; Preventive Maintenance
+          Monitoring Operasional &amp; Preventive Maintenance
         </h2>
         <p style="font-size: 0.84rem; opacity: 0.92; max-width: 650px; line-height: 1.5; margin: 0;">
-          Pengawasan terpusat aktivitas seluruh shift teknisi, kepatuhan jadwal pemeliharaan berkala, rekapitulasi dokumen resmi, dan audit logbook SBU ICT KNO.
+          Pengawasan terpusat aktivitas seluruh shift teknisi, kepatuhan jadwal pemeliharaan berkala, rekapitulasi dokumen resmi, dan audit sistem SBU ICT KNO.
         </p>
       </div>
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
@@ -616,7 +732,7 @@ include __DIR__ . '/includes/header.php';
     </div>
 
     <!-- Live Shifts Monitoring: Teknisi Yang Sedang Bertugas Hari Ini -->
-    <div class="card mb-4" style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden;">
+    <div class="card mb-4 dash-animate-item dash-delay-2" style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden;">
       <div class="card-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 0.9rem 1.25rem; background: var(--bg-alt); border-bottom: 1px solid var(--border);">
         <div style="display: flex; align-items: center; gap: 8px;">
           <span style="width: 8px; height: 8px; border-radius: 50%; background: #16a34a; display: inline-block;"></span>
@@ -673,134 +789,242 @@ include __DIR__ . '/includes/header.php';
       <?php endif; ?>
     </div>
 
-    <!-- Summary Stats Grid (4 Cards) -->
-    <div class="form-grid" style="margin-bottom: 1.5rem;">
-      <a href="daily_reports?tab=shifts" class="card stat-filter-card" style="margin-bottom: 0; text-decoration: none; color: inherit;" title="Total sesi shift seluruh tim bulan ini">
-        <div class="card-body" style="display: flex; align-items: center; justify-content: space-between;">
+    <!-- Pusat Modul Terpadu Eksekutif (Command Hub - 8 Modul) -->
+    <div class="dash-hub-grid dash-animate-item dash-delay-3" style="margin-bottom: 1.5rem;">
+      <!-- Modul 1: Rekap & Laporan NOC -->
+      <a href="daily_reports" class="dash-hub-card" style="--hub-accent: #0284c7; --hub-accent-rgb: 2, 132, 199; --hub-icon-bg: #e0f2fe;">
+        <div class="dash-hub-header">
+          <div class="dash-hub-icon-wrapper">
+            <?= app_icon('document', 22) ?>
+          </div>
           <div>
-            <span style="font-size: 0.74rem; font-weight: 700; color: var(--text-subtle); text-transform: uppercase;">Sesi Shift Tim (Bln Ini)</span>
-            <p style="font-size: 1.6rem; font-weight: 800; color: var(--primary); margin-top: 0.2rem;"><?= (int)$nocStats['total_shifts'] ?></p>
+            <h3 class="dash-hub-title">Rekap &amp; Laporan NOC</h3>
+            <span class="dash-hub-subtitle">Laporan Operasional Tim</span>
           </div>
-          <div class="stat-icon-wrapper" style="background: var(--primary-subtle); color: var(--primary);">
-            <?= app_icon('clock', 22) ?>
-          </div>
+        </div>
+        <p class="dash-hub-desc">Pusat monitoring seluruh laporan harian shift, serah terima kerja, dan rekapitulasi logbook bulanan gabungan seluruh teknisi.</p>
+        <div class="dash-hub-footer">
+          <span class="dash-hub-badge">REKAP TIM</span>
+          <span class="dash-hub-action">Buka Laporan &rarr;</span>
         </div>
       </a>
 
-      <a href="daily_reports?tab=monthly" class="card stat-filter-card" style="margin-bottom: 0; text-decoration: none; color: inherit;" title="Total kegiatan logbook dicatat seluruh tim bulan ini">
-        <div class="card-body" style="display: flex; align-items: center; justify-content: space-between;">
+      <!-- Modul 2: Penilaian Kinerja & KPI Tim -->
+      <a href="kpi" class="dash-hub-card" style="--hub-accent: #7c3aed; --hub-accent-rgb: 124, 58, 237; --hub-icon-bg: #ede9fe;">
+        <div class="dash-hub-header">
+          <div class="dash-hub-icon-wrapper">
+            <?= app_icon('award', 22) ?>
+          </div>
           <div>
-            <span style="font-size: 0.74rem; font-weight: 700; color: var(--text-subtle); text-transform: uppercase;">Kegiatan NOC Tim</span>
-            <p style="font-size: 1.6rem; font-weight: 800; color: #0284c7; margin-top: 0.2rem;"><?= (int)$nocStats['total_activities'] ?></p>
+            <h3 class="dash-hub-title">Penilaian Kinerja KPI</h3>
+            <span class="dash-hub-subtitle">Rapor &amp; Evaluasi Kinerja</span>
           </div>
-          <div class="stat-icon-wrapper" style="background: #e0f2fe; color: #0284c7;">
-            <?= app_icon('file-text', 22) ?>
-          </div>
+        </div>
+        <p class="dash-hub-desc">Evaluasi performa berkala teknisi lapangan, formula bobot standar KPI, input skor, dan cetak rapor prestasi tahunan.</p>
+        <div class="dash-hub-footer">
+          <span class="dash-hub-badge"><?= !empty($teamKpi['avg_score']) ? 'SKOR: ' . round($teamKpi['avg_score'], 1) : 'KPI ' . date('Y') ?></span>
+          <span class="dash-hub-action">Kelola KPI &rarr;</span>
         </div>
       </a>
 
-      <a href="reports" class="card stat-filter-card" style="margin-bottom: 0; text-decoration: none; color: inherit;" title="Total laporan preventive maintenance tersimpan">
-        <div class="card-body" style="display: flex; align-items: center; justify-content: space-between;">
-          <div>
-            <span style="font-size: 0.74rem; font-weight: 700; color: var(--text-subtle); text-transform: uppercase;">Total Laporan PM</span>
-            <p style="font-size: 1.6rem; font-weight: 800; color: #16a34a; margin-top: 0.2rem;"><?= $totalReports ?></p>
+      <!-- Modul 3: Statistik & Analitik PM -->
+      <a href="statistics" class="dash-hub-card" style="--hub-accent: #0d9488; --hub-accent-rgb: 13, 148, 136; --hub-icon-bg: #ccfbf1;">
+        <div class="dash-hub-header">
+          <div class="dash-hub-icon-wrapper">
+            <?= app_icon('activity', 22) ?>
           </div>
-          <div class="stat-icon-wrapper" style="background: #dcfce7; color: #16a34a;">
+          <div>
+            <h3 class="dash-hub-title">Statistik &amp; Analitik PM</h3>
+            <span class="dash-hub-subtitle">Grafik &amp; Analisis Siklus</span>
+          </div>
+        </div>
+        <p class="dash-hub-desc">Visualisasi grafik tren inspeksi bulanan, pangsa pasar operator seluler (Telkomsel/Indosat/XL), dan kepatuhan siklus SLA site.</p>
+        <div class="dash-hub-footer">
+          <span class="dash-hub-badge">ANALITIK</span>
+          <span class="dash-hub-action">Lihat Analitik &rarr;</span>
+        </div>
+      </a>
+
+      <!-- Modul 4: Brankas Dokumen (Vault) -->
+      <a href="documents" class="dash-hub-card" style="--hub-accent: #d97706; --hub-accent-rgb: 217, 119, 6; --hub-icon-bg: #fef3c7;">
+        <div class="dash-hub-header">
+          <div class="dash-hub-icon-wrapper">
+            <?= app_icon('folder', 22) ?>
+          </div>
+          <div>
+            <h3 class="dash-hub-title">Brankas Dokumen</h3>
+            <span class="dash-hub-subtitle">Vault &amp; Berkas Resmi</span>
+          </div>
+        </div>
+        <p class="dash-hub-desc">Penyimpanan cloud dokumen, sertifikat, berkas resmi terkompresi otomatis lossless/WebP dengan efisiensi storage terukur.</p>
+        <div class="dash-hub-footer">
+          <span class="dash-hub-badge"><?= (int)$vaultStats['doc_count'] ?> DOKUMEN</span>
+          <span class="dash-hub-action">Buka Brankas &rarr;</span>
+        </div>
+      </a>
+
+      <!-- Modul 5: Checklist PM Lapangan -->
+      <a href="reports" class="dash-hub-card" style="--hub-accent: #059669; --hub-accent-rgb: 5, 150, 105; --hub-icon-bg: #d1fae5;">
+        <div class="dash-hub-header">
+          <div class="dash-hub-icon-wrapper">
             <?= app_icon('clipboard-list', 22) ?>
           </div>
+          <div>
+            <h3 class="dash-hub-title">Checklist PM Lapangan</h3>
+            <span class="dash-hub-subtitle">Indoor &amp; Outdoor Inspection</span>
+          </div>
+        </div>
+        <p class="dash-hub-desc">Akses formulir inspeksi shelter Indoor (7 Hal) dan tower Outdoor (13 Hal), validasi multi-foto, serta manajemen arsip.</p>
+        <div class="dash-hub-footer">
+          <span class="dash-hub-badge">CHECKLIST PM</span>
+          <span class="dash-hub-action">Buka Arsip &rarr;</span>
         </div>
       </a>
 
-      <a href="sites" class="card stat-filter-card" style="margin-bottom: 0; text-decoration: none; color: inherit;" title="Buka Master Data Site Bandara">
-        <div class="card-body" style="display: flex; align-items: center; justify-content: space-between;">
+      <!-- Modul 6: Auto-Optimise Sistem -->
+      <a href="system_optimize" class="dash-hub-card" style="--hub-accent: #2563eb; --hub-accent-rgb: 37, 99, 235; --hub-icon-bg: #dbeafe;">
+        <div class="dash-hub-header">
+          <div class="dash-hub-icon-wrapper">
+            <?= app_icon('zap', 22) ?>
+          </div>
           <div>
-            <span style="font-size: 0.74rem; font-weight: 700; color: var(--text-subtle); text-transform: uppercase;">Master Site Bandara</span>
-            <p style="font-size: 1.6rem; font-weight: 800; color: #6b21a8; margin-top: 0.2rem;"><?= $siteCount ?></p>
+            <h3 class="dash-hub-title">Auto-Optimise Sistem</h3>
+            <span class="dash-hub-subtitle">Perawatan &amp; Resource Saver</span>
           </div>
-          <div class="stat-icon-wrapper" style="background: #f3e8ff; color: #6b21a8;">
-            <?= app_icon('map-pin', 22) ?>
+        </div>
+        <p class="dash-hub-desc">Pembersihan berkas temporary, optimasi tabel database, serta auto-kompresi media dokumentasi demi performa maksimal server.</p>
+        <div class="dash-hub-footer">
+          <span class="dash-hub-badge">OPTIMASI</span>
+          <span class="dash-hub-action">Jalankan &rarr;</span>
+        </div>
+      </a>
+
+      <!-- Modul 7: Cadangan Sistem & Backup -->
+      <a href="backup" class="dash-hub-card" style="--hub-accent: #4f46e5; --hub-accent-rgb: 79, 70, 229; --hub-icon-bg: #e0e7ff;">
+        <div class="dash-hub-header">
+          <div class="dash-hub-icon-wrapper">
+            <?= app_icon('database', 22) ?>
           </div>
+          <div>
+            <h3 class="dash-hub-title">Cadangan &amp; Backup</h3>
+            <span class="dash-hub-subtitle">Database &amp; Snapshot Data</span>
+          </div>
+        </div>
+        <p class="dash-hub-desc">Pencadangan database terenkripsi, unduh cadangan ZIP berkala, serta utilitas pemulihan darurat untuk Disaster Recovery Plan.</p>
+        <div class="dash-hub-footer">
+          <span class="dash-hub-badge">BACKUP SISTEM</span>
+          <span class="dash-hub-action">Kelola Backup &rarr;</span>
+        </div>
+      </a>
+
+      <!-- Modul 8: Audit Log Keamanan -->
+      <a href="audit_log" class="dash-hub-card" style="--hub-accent: #dc2626; --hub-accent-rgb: 220, 38, 38; --hub-icon-bg: #fee2e2;">
+        <div class="dash-hub-header">
+          <div class="dash-hub-icon-wrapper">
+            <?= app_icon('shield', 22) ?>
+          </div>
+          <div>
+            <h3 class="dash-hub-title">Audit Log Keamanan</h3>
+            <span class="dash-hub-subtitle">Security &amp; Activity Tracking</span>
+          </div>
+        </div>
+        <p class="dash-hub-desc">Rekam jejak setiap perubahan data penting, otentikasi login pengguna, pencetakan berkas resmi, dan log keamanan terpusat.</p>
+        <div class="dash-hub-footer">
+          <span class="dash-hub-badge">AUDIT LOG</span>
+          <span class="dash-hub-action">Lihat Log &rarr;</span>
         </div>
       </a>
     </div>
 
-    <!-- Quick Start Inspection & Management Grid (4 Cards) -->
-    <div class="quick-start-grid">
-      <a href="daily_reports" class="quick-start-card" style="--card-accent: #0284c7;">
-        <div>
-          <div class="quick-start-header">
-            <div class="quick-start-icon" style="background: #e0f2fe; color: #0284c7;">
-              <?= app_icon('document', 24) ?>
-            </div>
-            <div>
-              <h3 class="quick-start-title">Rekap &amp; Laporan NOC</h3>
-              <p class="quick-start-desc">Pusat monitoring seluruh laporan harian shift dan rekapitulasi logbook bulanan gabungan seluruh anggota teknisi.</p>
-            </div>
+    <!-- PM Health Ratio & Operational Summary -->
+    <div class="dash-animate-item dash-delay-4" style="margin-bottom: 1.5rem;">
+      <!-- Health Ratio Card -->
+      <div class="health-ratio-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 0.75rem;">
+          <div>
+            <h4 style="font-size: 0.95rem; font-weight: 800; color: var(--text-main); margin: 0; display: flex; align-items: center; gap: 6px;">
+              <?= app_icon('shield', 16, 'text-primary') ?>
+              <span>Kesehatan Operasional Preventive Maintenance (PM Health Ratio)</span>
+            </h4>
+            <span style="font-size: 0.74rem; color: var(--text-subtle);">Tingkat kepatuhan temuan anomali seluruh formulir checklist yang tercatat</span>
+          </div>
+          <div style="font-size: 0.82rem; font-weight: 800; color: var(--primary);">
+            <?= $pmOkPercent ?>% Normal (Bebas Anomali)
           </div>
         </div>
-        <div class="quick-start-footer">
-          <span class="quick-start-badge" style="background: #e0f2fe; color: #0284c7;">REKAPITULASI TIM</span>
-          <span class="quick-start-action" style="color: #0284c7;">Buka Laporan &rarr;</span>
+        <div class="health-ratio-track" title="<?= $pmOkCount ?> Normal, <?= $pmNokCount ?> Ada Temuan Anomali">
+          <div class="health-ratio-fill" style="width: <?= $pmOkPercent ?>%; background: #16a34a;"></div>
+          <div class="health-ratio-fill" style="width: <?= 100 - $pmOkPercent ?>%; background: #dc2626;"></div>
         </div>
-      </a>
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 0.6rem; font-size: 0.74rem; color: var(--text-subtle);">
+          <div style="display: flex; gap: 14px;">
+            <span style="display: inline-flex; align-items: center; gap: 5px;">
+              <span style="width: 8px; height: 8px; border-radius: 50%; background: #16a34a; display: inline-block;"></span>
+              <strong><?= $pmOkCount ?></strong> Normal / OK
+            </span>
+            <span style="display: inline-flex; align-items: center; gap: 5px;">
+              <span style="width: 8px; height: 8px; border-radius: 50%; background: #dc2626; display: inline-block;"></span>
+              <strong><?= $pmNokCount ?></strong> Temuan Anomali (NOK)
+            </span>
+          </div>
+          <span>Total Diperiksa: <strong><?= $pmTotalChecked ?></strong> checklist laporan</span>
+        </div>
+      </div>
 
-      <a href="form_indoor" class="quick-start-card quick-start-indoor">
-        <div>
-          <div class="quick-start-header">
-            <div class="quick-start-icon">
-              <?= app_icon('building', 24) ?>
-            </div>
+      <!-- Summary Stats Grid (4 Cards) -->
+      <div class="form-grid" style="margin-bottom: 0;">
+        <a href="daily_reports?tab=shifts" class="card stat-filter-card" style="margin-bottom: 0; text-decoration: none; color: inherit;" title="Total sesi shift seluruh tim bulan ini">
+          <div class="card-body" style="display: flex; align-items: center; justify-content: space-between;">
             <div>
-              <h3 class="quick-start-title">Checklist PM Indoor</h3>
-              <p class="quick-start-desc">Formulir inspeksi perangkat shelter IBC Telkomsel (7 Halaman). Pengukuran tegangan, catu daya, dan temperatur ruangan.</p>
+              <span style="font-size: 0.74rem; font-weight: 700; color: var(--text-subtle); text-transform: uppercase;">Sesi Shift Tim (Bln Ini)</span>
+              <p style="font-size: 1.6rem; font-weight: 800; color: var(--primary); margin-top: 0.2rem;"><?= (int)$nocStats['total_shifts'] ?></p>
+            </div>
+            <div class="stat-icon-wrapper" style="background: var(--primary-subtle); color: var(--primary);">
+              <?= app_icon('clock', 22) ?>
             </div>
           </div>
-        </div>
-        <div class="quick-start-footer">
-          <span class="quick-start-badge">7 HALAMAN STANDAR</span>
-          <span class="quick-start-action">Mulai Checklist &rarr;</span>
-        </div>
-      </a>
+        </a>
 
-      <a href="form_outdoor" class="quick-start-card quick-start-outdoor">
-        <div>
-          <div class="quick-start-header">
-            <div class="quick-start-icon">
-              <?= app_icon('tower', 24) ?>
-            </div>
+        <a href="daily_reports?tab=monthly" class="card stat-filter-card" style="margin-bottom: 0; text-decoration: none; color: inherit;" title="Total kegiatan logbook dicatat seluruh tim bulan ini">
+          <div class="card-body" style="display: flex; align-items: center; justify-content: space-between;">
             <div>
-              <h3 class="quick-start-title">Checklist PM Outdoor</h3>
-              <p class="quick-start-desc">Formulir inspeksi pole PJU & tower site (13 Halaman). Pemeriksaan fisik tiang, grounding, PLN, dan 6 foto per halaman.</p>
+              <span style="font-size: 0.74rem; font-weight: 700; color: var(--text-subtle); text-transform: uppercase;">Kegiatan NOC Tim</span>
+              <p style="font-size: 1.6rem; font-weight: 800; color: #0284c7; margin-top: 0.2rem;"><?= (int)$nocStats['total_activities'] ?></p>
+            </div>
+            <div class="stat-icon-wrapper" style="background: #e0f2fe; color: #0284c7;">
+              <?= app_icon('file-text', 22) ?>
             </div>
           </div>
-        </div>
-        <div class="quick-start-footer">
-          <span class="quick-start-badge">13 HALAMAN STANDAR</span>
-          <span class="quick-start-action">Mulai Checklist &rarr;</span>
-        </div>
-      </a>
+        </a>
 
-      <a href="users" class="quick-start-card" style="--card-accent: #16a34a;">
-        <div>
-          <div class="quick-start-header">
-            <div class="quick-start-icon" style="background: #dcfce7; color: #16a34a;">
-              <?= app_icon('users', 24) ?>
-            </div>
+        <a href="reports" class="card stat-filter-card" style="margin-bottom: 0; text-decoration: none; color: inherit;" title="Total laporan preventive maintenance tersimpan">
+          <div class="card-body" style="display: flex; align-items: center; justify-content: space-between;">
             <div>
-              <h3 class="quick-start-title">Kelola Pengguna Sistem</h3>
-              <p class="quick-start-desc">Pusat kendali akun teknisi, penugasan hak akses (Role-Based Access Control), dan reset password akun terpusat.</p>
+              <span style="font-size: 0.74rem; font-weight: 700; color: var(--text-subtle); text-transform: uppercase;">Total Laporan PM</span>
+              <p style="font-size: 1.6rem; font-weight: 800; color: #16a34a; margin-top: 0.2rem;"><?= $totalReports ?></p>
+            </div>
+            <div class="stat-icon-wrapper" style="background: #dcfce7; color: #16a34a;">
+              <?= app_icon('clipboard-list', 22) ?>
             </div>
           </div>
-        </div>
-        <div class="quick-start-footer">
-          <span class="quick-start-badge" style="background: #dcfce7; color: #16a34a;">MANAJEMEN PENGGUNA</span>
-          <span class="quick-start-action" style="color: #16a34a;">Kelola Akun &rarr;</span>
-        </div>
-      </a>
+        </a>
+
+        <a href="sites" class="card stat-filter-card" style="margin-bottom: 0; text-decoration: none; color: inherit;" title="Buka Master Data Site Bandara">
+          <div class="card-body" style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+              <span style="font-size: 0.74rem; font-weight: 700; color: var(--text-subtle); text-transform: uppercase;">Master Site Bandara</span>
+              <p style="font-size: 1.6rem; font-weight: 800; color: #6b21a8; margin-top: 0.2rem;"><?= $siteCount ?></p>
+            </div>
+            <div class="stat-icon-wrapper" style="background: #f3e8ff; color: #6b21a8;">
+              <?= app_icon('map-pin', 22) ?>
+            </div>
+          </div>
+        </a>
+      </div>
     </div>
 
     <!-- Executive Dashboard Analytics & Site PM SLA Section -->
-    <div class="analytics-grid">
+    <div class="analytics-grid dash-animate-item dash-delay-5">
       <!-- Card 1: Monthly PM Trend & Operator Breakdown -->
       <div class="card" style="margin-bottom: 0;">
         <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
@@ -900,7 +1124,7 @@ include __DIR__ . '/includes/header.php';
     </div>
 
     <!-- Leaderboard Partisipasi Anggota Tim Bulan Ini -->
-    <div class="card mb-4" style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden;">
+    <div class="card mb-4 dash-animate-item dash-delay-6" style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden;">
       <div class="card-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 1rem 1.25rem; background: var(--bg-alt); border-bottom: 1px solid var(--border);">
         <div>
           <h4 style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin: 0; display: flex; align-items: center; gap: 6px;">
@@ -980,7 +1204,7 @@ include __DIR__ . '/includes/header.php';
   <?php endif; ?>
 
   <!-- Reports Section with Live Filter & Search Toolbar (Shared PM Archive) -->
-  <div class="card" style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden;">
+  <div class="card dash-animate-item dash-delay-6" style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden;">
     <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; padding: 1rem 1.25rem; background: var(--bg-alt); border-bottom: 1px solid var(--border);">
       <div>
         <h3 class="card-title" style="margin: 0 0 0.15rem 0; font-size: 1.05rem; font-weight: 800; display: flex; align-items: center; gap: 6px;">
@@ -1163,6 +1387,18 @@ document.addEventListener('DOMContentLoaded', function() {
       applyFilters();
     });
   }
+
+  // Live Real-Time Clock WIB
+  function updateLiveClock() {
+    var clockEl = document.getElementById('live_clock_wib');
+    if (!clockEl) return;
+    var now = new Date();
+    var timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+    var dateStr = now.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    clockEl.textContent = dateStr + ' \u2022 ' + timeStr + ' WIB';
+  }
+  updateLiveClock();
+  setInterval(updateLiveClock, 1000);
 });
 </script>
 
