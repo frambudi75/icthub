@@ -370,7 +370,7 @@ $sysAppLogo = get_system_setting('app_logo_path', 'assets/img/logo_ias.png?v=3')
       <div class="topbar-right">
         <button type="button" class="topbar-install-btn" id="btn_topbar_install_pwa" onclick="triggerPwaInstall()" title="Pasang aplikasi ke layar utama / desktop">
           <?= app_icon('smartphone', 15) ?>
-          <span>Pasang App</span>
+          <span class="topbar-install-text">Pasang App</span>
         </button>
 
         <!-- Notification Bell & Dropdown -->
