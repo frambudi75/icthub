@@ -308,10 +308,13 @@ $sysAppLogo = get_system_setting('app_logo_path', 'assets/img/logo_ias.png?v=3')
       </div>
 
       <!-- PWA Quick Install Sidebar Button -->
-      <div id="sidebar_pwa_item" style="padding: 0.5rem 0.75rem 0.25rem 0.75rem;">
-        <button type="button" class="btn btn-sm w-100" id="btn_sidebar_install_pwa" onclick="triggerPwaInstall()" style="background: rgba(0, 128, 128, 0.08); color: var(--primary); border: 1px dashed var(--primary); border-radius: var(--radius-sm); font-size: 0.76rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0.45rem 0.6rem; cursor: pointer;" title="Pasang aplikasi ke layar utama / desktop">
-          <?= app_icon('smartphone', 15) ?>
-          <span>Pasang Aplikasi (PWA)</span>
+      <div id="sidebar_pwa_item" class="sidebar-pwa-item">
+        <button type="button" class="btn-sidebar-pwa" id="btn_sidebar_install_pwa" onclick="triggerPwaInstall()" title="Pasang aplikasi PWA ke layar utama / desktop">
+          <span class="pwa-icon-box"><?= app_icon('smartphone', 16) ?></span>
+          <span class="pwa-text-box">
+            <span class="pwa-title">Pasang Aplikasi</span>
+            <span class="pwa-subtitle">PWA Desktop &amp; HP</span>
+          </span>
         </button>
       </div>
     </div>
@@ -334,7 +337,7 @@ $sysAppLogo = get_system_setting('app_logo_path', 'assets/img/logo_ias.png?v=3')
       </a>
 
       <div class="sidebar-actions-row">
-        <a href="profile" class="sidebar-action-btn <?= ($curPage === 'profile.php') ? 'active' : '' ?>" title="Pengaturan Akun &amp; Profil">
+        <a href="profile" class="sidebar-action-btn btn-action-profile <?= ($curPage === 'profile.php') ? 'active' : '' ?>" title="Pengaturan Akun &amp; Profil">
           <span><?= app_icon('user', 15) ?></span>
           <span>Profil</span>
         </a>
