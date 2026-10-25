@@ -422,7 +422,7 @@ include __DIR__ . '/includes/header.php';
     border-collapse: collapse;
     font-size: 0.84rem;
     text-align: left;
-    min-width: 820px;
+    min-width: 1020px;
   }
   .vault-doc-table th {
     background: var(--bg-alt);
@@ -445,7 +445,7 @@ include __DIR__ . '/includes/header.php';
     border-bottom: none;
   }
   .vault-doc-table tr:hover td {
-    background: rgba(0, 128, 128, 0.025);
+    background: rgba(0, 128, 128, 0.035);
   }
   .vault-table-file-badge {
     width: 40px;
@@ -461,9 +461,57 @@ include __DIR__ . '/includes/header.php';
   }
   .vault-table-actions {
     display: flex;
-    gap: 4px;
+    gap: 5px;
     align-items: center;
     justify-content: flex-end;
+  }
+  .vault-table-actions .btn-vault-action {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 7px;
+    flex-shrink: 0;
+  }
+  .vault-table-actions .btn-vault-action:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+  }
+
+  /* Dedicated Size Cell & Compression Badge */
+  .doc-size-cell {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-width: 95px;
+  }
+  .doc-size-val {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text-main);
+    white-space: nowrap;
+    letter-spacing: -0.01em;
+  }
+  .doc-size-saving {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #059669;
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.28);
+    padding: 2px 7px;
+    border-radius: 5px;
+    white-space: nowrap;
+  }
+  [data-theme="dark"] .doc-size-saving {
+    color: #34d399;
+    background: rgba(16, 185, 129, 0.18);
+    border-color: rgba(52, 211, 153, 0.3);
   }
 
   /* Document Cards Grid */
@@ -550,6 +598,7 @@ include __DIR__ . '/includes/header.php';
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    white-space: nowrap;
   }
   .doc-privacy-private {
     background: rgba(100, 116, 139, 0.12);
@@ -574,6 +623,7 @@ include __DIR__ . '/includes/header.php';
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    white-space: nowrap;
   }
   .doc-expiry-valid {
     background: rgba(16, 185, 129, 0.1);
@@ -593,11 +643,15 @@ include __DIR__ . '/includes/header.php';
   .doc-compression-tag {
     font-size: 0.68rem;
     color: #059669;
-    background: #ecfdf5;
-    padding: 2px 6px;
-    border-radius: 4px;
+    background: rgba(16, 185, 129, 0.12);
+    padding: 2px 7px;
+    border-radius: 5px;
     font-weight: 700;
-    border: 1px solid #a7f3d0;
+    border: 1px solid rgba(16, 185, 129, 0.28);
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    white-space: nowrap;
   }
   .vault-doc-actions {
     margin-top: 14px;
@@ -946,9 +1000,9 @@ include __DIR__ . '/includes/header.php';
       </p>
     </div>
     <div>
-      <button type="button" class="btn btn-primary" onclick="openUploadModal()" style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0.6rem 1.25rem; font-weight: 700; border-radius: 8px;">
+      <button type="button" class="btn btn-primary" onclick="openUploadModal()" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0.6rem 1.25rem; font-weight: 700; border-radius: 8px;">
         <?= app_icon('plus', 18) ?>
-        <span>+ Upload Dokumen</span>
+        <span>Upload Dokumen</span>
       </button>
     </div>
   </div>
@@ -1050,8 +1104,9 @@ include __DIR__ . '/includes/header.php';
         <p style="color: var(--text-subtle); font-size: 0.88rem; margin: 0 0 16px 0;">
           Unggah sertifikat, pass bandara, lisensi tower/K3, atau berkas penting lainnya ke brankas pribadi Anda.
         </p>
-        <button type="button" class="btn btn-primary btn-sm" onclick="openUploadModal()">
-          + Upload Dokumen Pertama
+        <button type="button" class="btn btn-primary btn-sm" onclick="openUploadModal()" style="display: inline-flex; align-items: center; gap: 6px; min-height: 38px;">
+          <?= app_icon('plus', 14) ?>
+          <span>Upload Dokumen Pertama</span>
         </button>
       </div>
     <?php else: ?>
@@ -1150,14 +1205,14 @@ include __DIR__ . '/includes/header.php';
         <table class="vault-doc-table">
           <thead>
             <tr>
-              <th style="width: 48px; text-align: center;">Tipe</th>
-              <th>Judul &amp; Nama File</th>
-              <th>Kategori</th>
-              <th>Hak Akses</th>
-              <th>Masa Berlaku</th>
-              <th>Ukuran</th>
-              <th>Tanggal</th>
-              <th style="text-align: right; width: 140px;">Aksi</th>
+              <th style="width: 52px; text-align: center;">Tipe</th>
+              <th style="min-width: 250px;">Judul &amp; Nama File</th>
+              <th style="min-width: 140px;">Kategori</th>
+              <th style="min-width: 130px;">Hak Akses</th>
+              <th style="min-width: 135px;">Masa Berlaku</th>
+              <th style="min-width: 115px;">Ukuran</th>
+              <th style="min-width: 105px;">Tanggal</th>
+              <th style="min-width: 180px; text-align: right;">Aksi</th>
             </tr>
           </thead>
           <tbody>
@@ -1180,10 +1235,10 @@ include __DIR__ . '/includes/header.php';
                   </span>
                 </td>
                 <td>
-                  <div style="font-weight: 700; color: var(--text-main);"><?= htmlspecialchars($doc['title']) ?></div>
-                  <div style="font-size: 0.74rem; color: var(--text-subtle);"><?= htmlspecialchars($doc['original_filename']) ?></div>
+                  <div style="font-weight: 700; color: var(--text-main); line-height: 1.35;"><?= htmlspecialchars($doc['title']) ?></div>
+                  <div style="font-size: 0.74rem; color: var(--text-subtle); margin-top: 2px; word-break: break-all;"><?= htmlspecialchars($doc['original_filename']) ?></div>
                   <?php if (!empty($doc['description'])): ?>
-                    <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">
+                    <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 3px; line-height: 1.3;">
                       <?= htmlspecialchars(mb_strimwidth($doc['description'], 0, 75, '...')) ?>
                     </div>
                   <?php endif; ?>
@@ -1194,15 +1249,15 @@ include __DIR__ . '/includes/header.php';
                 <td>
                   <?php if ($doc['privacy_type'] === 'private'): ?>
                     <span class="doc-privacy-badge doc-privacy-private">
-                      <?= app_icon('lock', 11) ?> Pribadi
+                      <?= app_icon('lock', 11) ?> <span>Pribadi</span>
                     </span>
                   <?php elseif ($doc['privacy_type'] === 'shared_users'): ?>
                     <span class="doc-privacy-badge doc-privacy-shared">
-                      <?= app_icon('users', 11) ?> Dibagikan (<?= (int)$doc['total_shares'] ?>)
+                      <?= app_icon('users', 11) ?> <span>Dibagikan (<?= (int)$doc['total_shares'] ?>)</span>
                     </span>
                   <?php else: ?>
                     <span class="doc-privacy-badge doc-privacy-team">
-                      <?= app_icon('share', 11) ?> Seluruh Tim
+                      <?= app_icon('share', 11) ?> <span>Seluruh Tim</span>
                     </span>
                   <?php endif; ?>
                 </td>
@@ -1210,19 +1265,21 @@ include __DIR__ . '/includes/header.php';
                   <?= $expBadgeHtml ?: '<span style="color: var(--text-subtle); font-size: 0.75rem;">-</span>' ?>
                 </td>
                 <td>
-                  <span class="doc-compression-tag" title="Ukuran asli <?= format_doc_size($doc['file_size_raw']) ?> dikompresi menjadi <?= format_doc_size($doc['file_size_compressed']) ?>">
-                    <?= format_doc_size($doc['file_size_compressed']) ?>
+                  <div class="doc-size-cell">
+                    <span class="doc-size-val"><?= format_doc_size($doc['file_size_compressed']) ?></span>
                     <?php if ($savedDocPct > 0): ?>
-                      <br><small style="color: #059669; font-weight: 700;">Hemat <?= $savedDocPct ?>%</small>
+                      <span class="doc-size-saving" title="Ukuran asli <?= format_doc_size($doc['file_size_raw']) ?> dikompresi menjadi <?= format_doc_size($doc['file_size_compressed']) ?> (Hemat <?= $savedDocPct ?>%)">
+                        Hemat <?= $savedDocPct ?>%
+                      </span>
                     <?php endif; ?>
-                  </span>
+                  </div>
                 </td>
                 <td style="font-size: 0.74rem; color: var(--text-subtle); white-space: nowrap;">
                   <?= date('d M Y', strtotime($doc['created_at'])) ?>
                 </td>
                 <td>
                   <div class="vault-table-actions">
-                    <a href="download_document.php?id=<?= $doc['id'] ?>&view=1" target="_blank" class="btn-vault-action" title="Lihat">
+                    <a href="download_document.php?id=<?= $doc['id'] ?>&view=1" target="_blank" class="btn-vault-action" title="Lihat Berkas">
                       <?= app_icon('eye', 13) ?>
                     </a>
                     <a href="download_document.php?id=<?= $doc['id'] ?>" class="btn-vault-action btn-vault-primary" title="Unduh Berkas Asli">
@@ -1334,14 +1391,14 @@ include __DIR__ . '/includes/header.php';
         <table class="vault-doc-table">
           <thead>
             <tr>
-              <th style="width: 48px; text-align: center;">Tipe</th>
-              <th>Judul &amp; Nama File</th>
-              <th>Kategori</th>
-              <th>Dibagikan Oleh</th>
-              <th>Masa Berlaku</th>
-              <th>Ukuran</th>
-              <th>Tanggal</th>
-              <th style="text-align: right; width: 110px;">Aksi</th>
+              <th style="width: 52px; text-align: center;">Tipe</th>
+              <th style="min-width: 250px;">Judul &amp; Nama File</th>
+              <th style="min-width: 140px;">Kategori</th>
+              <th style="min-width: 140px;">Dibagikan Oleh</th>
+              <th style="min-width: 135px;">Masa Berlaku</th>
+              <th style="min-width: 115px;">Ukuran</th>
+              <th style="min-width: 105px;">Tanggal</th>
+              <th style="min-width: 110px; text-align: right;">Aksi</th>
             </tr>
           </thead>
           <tbody>
@@ -1364,14 +1421,14 @@ include __DIR__ . '/includes/header.php';
                   </span>
                 </td>
                 <td>
-                  <div style="font-weight: 700; color: var(--text-main);"><?= htmlspecialchars($doc['title']) ?></div>
-                  <div style="font-size: 0.74rem; color: var(--text-subtle);"><?= htmlspecialchars($doc['original_filename']) ?></div>
+                  <div style="font-weight: 700; color: var(--text-main); line-height: 1.35;"><?= htmlspecialchars($doc['title']) ?></div>
+                  <div style="font-size: 0.74rem; color: var(--text-subtle); margin-top: 2px; word-break: break-all;"><?= htmlspecialchars($doc['original_filename']) ?></div>
                 </td>
                 <td>
                   <span class="doc-category-badge"><?= htmlspecialchars($doc['category']) ?></span>
                 </td>
                 <td>
-                  <div class="doc-owner-badge" style="margin: 0;">
+                  <div class="doc-owner-badge" style="margin: 0; white-space: nowrap;">
                     <?= app_icon('user', 12) ?> <strong><?= htmlspecialchars($doc['owner_name'] ?: $doc['owner_username']) ?></strong>
                   </div>
                 </td>
@@ -1379,19 +1436,21 @@ include __DIR__ . '/includes/header.php';
                   <?= $expBadgeHtml ?: '<span style="color: var(--text-subtle); font-size: 0.75rem;">-</span>' ?>
                 </td>
                 <td>
-                  <span class="doc-compression-tag" title="Ukuran asli <?= format_doc_size($doc['file_size_raw']) ?> dikompresi menjadi <?= format_doc_size($doc['file_size_compressed']) ?>">
-                    <?= format_doc_size($doc['file_size_compressed']) ?>
+                  <div class="doc-size-cell">
+                    <span class="doc-size-val"><?= format_doc_size($doc['file_size_compressed']) ?></span>
                     <?php if ($savedDocPct > 0): ?>
-                      <br><small style="color: #059669; font-weight: 700;">Hemat <?= $savedDocPct ?>%</small>
+                      <span class="doc-size-saving" title="Ukuran asli <?= format_doc_size($doc['file_size_raw']) ?> dikompresi menjadi <?= format_doc_size($doc['file_size_compressed']) ?> (Hemat <?= $savedDocPct ?>%)">
+                        Hemat <?= $savedDocPct ?>%
+                      </span>
                     <?php endif; ?>
-                  </span>
+                  </div>
                 </td>
                 <td style="font-size: 0.74rem; color: var(--text-subtle); white-space: nowrap;">
                   <?= date('d M Y', strtotime($doc['shared_at'])) ?>
                 </td>
                 <td>
                   <div class="vault-table-actions">
-                    <a href="download_document.php?id=<?= $doc['id'] ?>&view=1" target="_blank" class="btn-vault-action" title="Lihat">
+                    <a href="download_document.php?id=<?= $doc['id'] ?>&view=1" target="_blank" class="btn-vault-action" title="Lihat Berkas">
                       <?= app_icon('eye', 13) ?>
                     </a>
                     <a href="download_document.php?id=<?= $doc['id'] ?>" class="btn-vault-action btn-vault-primary" title="Unduh Berkas Asli">
@@ -1416,8 +1475,9 @@ include __DIR__ . '/includes/header.php';
         <p style="color: var(--text-subtle); font-size: 0.88rem; margin: 0 0 16px 0;">
           Dokumen SOP, petunjuk teknis, atau berkas kerja yang disetel untuk Seluruh Tim akan tampil di sini.
         </p>
-        <button type="button" class="btn btn-primary btn-sm" onclick="openUploadModal('team')">
-          + Bagikan Dokumen ke Tim
+        <button type="button" class="btn btn-primary btn-sm" onclick="openUploadModal('team')" style="display: inline-flex; align-items: center; gap: 6px; min-height: 38px;">
+          <?= app_icon('plus', 14) ?>
+          <span>Bagikan Dokumen ke Tim</span>
         </button>
       </div>
     <?php else: ?>
@@ -1506,14 +1566,14 @@ include __DIR__ . '/includes/header.php';
         <table class="vault-doc-table">
           <thead>
             <tr>
-              <th style="width: 48px; text-align: center;">Tipe</th>
-              <th>Judul &amp; Nama File</th>
-              <th>Kategori</th>
-              <th>Pengunggah</th>
-              <th>Masa Berlaku</th>
-              <th>Ukuran</th>
-              <th>Tanggal</th>
-              <th style="text-align: right; width: 140px;">Aksi</th>
+              <th style="width: 52px; text-align: center;">Tipe</th>
+              <th style="min-width: 250px;">Judul &amp; Nama File</th>
+              <th style="min-width: 140px;">Kategori</th>
+              <th style="min-width: 140px;">Pengunggah</th>
+              <th style="min-width: 135px;">Masa Berlaku</th>
+              <th style="min-width: 115px;">Ukuran</th>
+              <th style="min-width: 105px;">Tanggal</th>
+              <th style="min-width: 180px; text-align: right;">Aksi</th>
             </tr>
           </thead>
           <tbody>
@@ -1537,14 +1597,19 @@ include __DIR__ . '/includes/header.php';
                   </span>
                 </td>
                 <td>
-                  <div style="font-weight: 700; color: var(--text-main);"><?= htmlspecialchars($doc['title']) ?></div>
-                  <div style="font-size: 0.74rem; color: var(--text-subtle);"><?= htmlspecialchars($doc['original_filename']) ?></div>
+                  <div style="font-weight: 700; color: var(--text-main); line-height: 1.35;"><?= htmlspecialchars($doc['title']) ?></div>
+                  <div style="font-size: 0.74rem; color: var(--text-subtle); margin-top: 2px; word-break: break-all;"><?= htmlspecialchars($doc['original_filename']) ?></div>
+                  <?php if (!empty($doc['description'])): ?>
+                    <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 3px; line-height: 1.3;">
+                      <?= htmlspecialchars(mb_strimwidth($doc['description'], 0, 75, '...')) ?>
+                    </div>
+                  <?php endif; ?>
                 </td>
                 <td>
                   <span class="doc-category-badge"><?= htmlspecialchars($doc['category']) ?></span>
                 </td>
                 <td>
-                  <div class="doc-owner-badge" style="margin: 0;">
+                  <div class="doc-owner-badge" style="margin: 0; white-space: nowrap;">
                     <?= app_icon('user', 12) ?> <strong><?= $isMine ? 'Anda' : htmlspecialchars($doc['owner_name'] ?: $doc['owner_username']) ?></strong>
                   </div>
                 </td>
@@ -1552,19 +1617,21 @@ include __DIR__ . '/includes/header.php';
                   <?= $expBadgeHtml ?: '<span style="color: var(--text-subtle); font-size: 0.75rem;">-</span>' ?>
                 </td>
                 <td>
-                  <span class="doc-compression-tag" title="Ukuran asli <?= format_doc_size($doc['file_size_raw']) ?> dikompresi menjadi <?= format_doc_size($doc['file_size_compressed']) ?>">
-                    <?= format_doc_size($doc['file_size_compressed']) ?>
+                  <div class="doc-size-cell">
+                    <span class="doc-size-val"><?= format_doc_size($doc['file_size_compressed']) ?></span>
                     <?php if ($savedDocPct > 0): ?>
-                      <br><small style="color: #059669; font-weight: 700;">Hemat <?= $savedDocPct ?>%</small>
+                      <span class="doc-size-saving" title="Ukuran asli <?= format_doc_size($doc['file_size_raw']) ?> dikompresi menjadi <?= format_doc_size($doc['file_size_compressed']) ?> (Hemat <?= $savedDocPct ?>%)">
+                        Hemat <?= $savedDocPct ?>%
+                      </span>
                     <?php endif; ?>
-                  </span>
+                  </div>
                 </td>
                 <td style="font-size: 0.74rem; color: var(--text-subtle); white-space: nowrap;">
                   <?= date('d M Y', strtotime($doc['created_at'])) ?>
                 </td>
                 <td>
                   <div class="vault-table-actions">
-                    <a href="download_document.php?id=<?= $doc['id'] ?>&view=1" target="_blank" class="btn-vault-action" title="Lihat">
+                    <a href="download_document.php?id=<?= $doc['id'] ?>&view=1" target="_blank" class="btn-vault-action" title="Lihat Berkas">
                       <?= app_icon('eye', 13) ?>
                     </a>
                     <a href="download_document.php?id=<?= $doc['id'] ?>" class="btn-vault-action btn-vault-primary" title="Unduh Berkas Asli">
