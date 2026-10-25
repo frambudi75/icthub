@@ -746,6 +746,221 @@ function delete_backup_file(string $fileName): bool {
 }
 
 /**
+ * Eksekusi sekumpulan query SQL dari dump berkas cadangan secara aman
+ */
+function execute_sql_dump(string $sqlContent): array {
+    $pdo = get_db_connection();
+    $driver = strtolower($pdo->getAttribute(PDO::ATTR_DRIVER_NAME));
+
+    // Bersihkan karakter BOM jika ada
+    $sqlContent = preg_replace('/^\xEF\xBB\xBF/', '', $sqlContent);
+
+    // Pisahkan statement berdasarkan titik koma di akhir baris
+    $lines = explode("\n", $sqlContent);
+    $cleanSql = '';
+    foreach ($lines as $line) {
+        $trimmed = trim($line);
+        if (strpos($trimmed, '--') === 0 || strpos($trimmed, '/*') === 0 || $trimmed === '') {
+            continue;
+        }
+        $cleanSql .= $line . "\n";
+    }
+
+    $statements = array_filter(array_map('trim', preg_split('/;\s*[\r\n]+/', $cleanSql)));
+    $executed = 0;
+
+    if ($driver === 'sqlite') {
+        $pdo->exec("PRAGMA foreign_keys = OFF;");
+        $pdo->beginTransaction();
+        try {
+            foreach ($statements as $stmt) {
+                if (!empty($stmt)) {
+                    $pdo->exec($stmt);
+                    $executed++;
+                }
+            }
+            $pdo->commit();
+            $pdo->exec("PRAGMA foreign_keys = ON;");
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            $pdo->exec("PRAGMA foreign_keys = ON;");
+            throw $e;
+        }
+    } else {
+        $pdo->exec("SET FOREIGN_KEY_CHECKS = 0;");
+        foreach ($statements as $stmt) {
+            if (!empty($stmt)) {
+                $pdo->exec($stmt);
+                $executed++;
+            }
+        }
+        $pdo->exec("SET FOREIGN_KEY_CHECKS = 1;");
+    }
+
+    return ['success' => true, 'statements_executed' => $executed];
+}
+
+/**
+ * Pulihkan sistem dari berkas cadangan lokal (.sql, .sql.gz, atau .zip)
+ */
+function restore_system_backup(string $fileName, bool $createSafetyBackup = true): array {
+    ensure_backup_dir();
+    $clean = basename($fileName);
+    $filePath = BACKUP_DIR . '/' . $clean;
+
+    if (!file_exists($filePath) || !is_file($filePath)) {
+        return ['success' => false, 'message' => "Berkas cadangan '{$clean}' tidak ditemukan di server."];
+    }
+
+    $ext = strtolower(pathinfo($clean, PATHINFO_EXTENSION));
+    $isGz = (substr($clean, -7) === '.sql.gz');
+
+    // 1. Buat safety backup darurat sebelum pemulihan
+    $safetyBackupName = null;
+    if ($createSafetyBackup) {
+        try {
+            $safety = create_system_backup('db');
+            $safetyBackupName = $safety['filename'] ?? null;
+        } catch (\Throwable $e) {
+            // Lanjutkan jika safety backup gagal
+        }
+    }
+
+    $tempExtractDir = BACKUP_DIR . '/temp/restore_' . time();
+    @mkdir($tempExtractDir, 0777, true);
+
+    $sqlContent = null;
+    $filesRestored = 0;
+
+    try {
+        if ($isGz) {
+            // Berkas SQL terkompresi GZ
+            $zp = gzopen($filePath, 'rb');
+            if (!$zp) {
+                throw new Exception("Gagal membuka berkas SQL.GZ.");
+            }
+            $sqlContent = '';
+            while (!gzeof($zp)) {
+                $sqlContent .= gzread($zp, 524288);
+            }
+            gzclose($zp);
+
+            $resSql = execute_sql_dump($sqlContent);
+
+        } elseif ($ext === 'sql') {
+            // Berkas SQL langsung
+            $sqlContent = file_get_contents($filePath);
+            if ($sqlContent === false) {
+                throw new Exception("Gagal membaca berkas SQL.");
+            }
+            $resSql = execute_sql_dump($sqlContent);
+
+        } elseif ($ext === 'zip') {
+            if (!class_exists('ZipArchive')) {
+                throw new Exception("Ekstensi PHP ZipArchive belum terpasang.");
+            }
+
+            $zip = new ZipArchive();
+            if ($zip->open($filePath) !== true) {
+                throw new Exception("Berkas ZIP cadangan rusak atau tidak dapat dibuka.");
+            }
+
+            $zip->extractTo($tempExtractDir);
+            $zip->close();
+
+            // Cek apakah ada file SQL dump di dalam ZIP
+            $sqlFileCandidates = [
+                $tempExtractDir . '/database.sql',
+                $tempExtractDir . '/database.sql.gz'
+            ];
+
+            // Cari file .sql atau .sql.gz apapun di dalam folder ekstrak
+            $scanned = scandir($tempExtractDir);
+            foreach ($scanned as $sf) {
+                if ($sf === '.' || $sf === '..') continue;
+                if (substr($sf, -4) === '.sql' || substr($sf, -7) === '.sql.gz') {
+                    $sqlFileCandidates[] = $tempExtractDir . '/' . $sf;
+                }
+            }
+
+            $foundSql = false;
+            foreach ($sqlFileCandidates as $candidate) {
+                if (file_exists($candidate) && is_file($candidate)) {
+                    if (substr($candidate, -7) === '.sql.gz') {
+                        $zp = gzopen($candidate, 'rb');
+                        $sqlContent = '';
+                        while (!gzeof($zp)) {
+                            $sqlContent .= gzread($zp, 524288);
+                        }
+                        gzclose($zp);
+                    } else {
+                        $sqlContent = file_get_contents($candidate);
+                    }
+                    if (!empty($sqlContent)) {
+                        execute_sql_dump($sqlContent);
+                        $foundSql = true;
+                        break;
+                    }
+                }
+            }
+
+            // Jika ada folder uploads yang diekstrak, pulihkan berkas fisik
+            $extractedUploads = $tempExtractDir . '/uploads';
+            if (is_dir($extractedUploads)) {
+                $destUploads = __DIR__ . '/../uploads';
+                if (!is_dir($destUploads)) {
+                    @mkdir($destUploads, 0777, true);
+                }
+
+                $copyRecursive = function(string $src, string $dst) use (&$copyRecursive, &$filesRestored) {
+                    $dir = opendir($src);
+                    @mkdir($dst, 0777, true);
+                    while (($file = readdir($dir)) !== false) {
+                        if ($file !== '.' && $file !== '..') {
+                            if (is_dir($src . '/' . $file)) {
+                                $copyRecursive($src . '/' . $file, $dst . '/' . $file);
+                            } else {
+                                @copy($src . '/' . $file, $dst . '/' . $file);
+                                $filesRestored++;
+                            }
+                        }
+                    }
+                    closedir($dir);
+                };
+
+                $copyRecursive($extractedUploads, $destUploads);
+            }
+
+        } else {
+            throw new Exception("Format berkas tidak didukung untuk pemulihan (harus .sql, .sql.gz, atau .zip).");
+        }
+
+        // Catat jejak audit
+        log_audit_event('SYSTEM', 'RESTORE_BACKUP', "Pemulihan sistem sukses dari berkas '{$clean}' (" . ($filesRestored > 0 ? "{$filesRestored} berkas dipulihkan" : "Basis data diperbarui") . ")", 'system', null);
+
+        // Bersihkan temp directory
+        clean_temp_dir($tempExtractDir);
+
+        return [
+            'success' => true,
+            'message' => "Pemulihan data dari '{$clean}' berhasil dilakukan!",
+            'files_restored' => $filesRestored,
+            'safety_backup' => $safetyBackupName
+        ];
+
+    } catch (\Throwable $e) {
+        clean_temp_dir($tempExtractDir);
+        return [
+            'success' => false,
+            'message' => 'Gagal memulihkan sistem: ' . $e->getMessage(),
+            'safety_backup' => $safetyBackupName
+        ];
+    }
+}
+
+/**
  * Helper hapus folder sementara secara bersih
  */
 function clean_temp_dir(string $dir): void {

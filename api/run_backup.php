@@ -124,6 +124,54 @@ try {
         }
     }
 
+    // 5. Pulihkan Sistem dari Berkas Cadangan (Restore)
+    elseif ($action === 'restore') {
+        $filename = $_POST['filename'] ?? '';
+        $safetyBackup = isset($_POST['safety_backup']) ? ($_POST['safety_backup'] === '1' || $_POST['safety_backup'] === 'true') : true;
+
+        if (empty($filename)) {
+            send_backup_json_response(['success' => false, 'message' => 'Nama berkas cadangan pemulihan belum ditentukan.'], 400);
+        }
+
+        $res = restore_system_backup($filename, $safetyBackup);
+        send_backup_json_response($res, ($res['success'] ? 200 : 500));
+    }
+
+    // 6. Unggah Berkas Cadangan dari Komputer
+    elseif ($action === 'upload') {
+        if (!isset($_FILES['backup_file']) || $_FILES['backup_file']['error'] !== UPLOAD_ERR_OK) {
+            send_backup_json_response(['success' => false, 'message' => 'Gagal mengunggah berkas cadangan.'], 400);
+        }
+
+        $file = $_FILES['backup_file'];
+        $origName = basename($file['name']);
+        $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
+
+        $allowedExts = ['zip', 'gz', 'sql'];
+        if (!in_array($ext, $allowedExts, true)) {
+            send_backup_json_response(['success' => false, 'message' => 'Format berkas tidak didukung. Hanya menerima file .sql, .sql.gz, atau .zip.'], 400);
+        }
+
+        ensure_backup_dir();
+        $safeName = preg_replace('/[^a-zA-Z0-9_\-\.]/', '_', $origName);
+        if (!preg_match('/^backup_apsd_/', $safeName)) {
+            $safeName = 'backup_apsd_uploaded_' . date('Ymd_His') . '_' . $safeName;
+        }
+
+        $dest = BACKUP_DIR . '/' . $safeName;
+        if (!move_uploaded_file($file['tmp_name'], $dest)) {
+            send_backup_json_response(['success' => false, 'message' => 'Gagal menyimpan berkas cadangan ke server.'], 500);
+        }
+
+        log_audit_event('SYSTEM', 'BACKUP_UPLOAD', "Mengunggah berkas cadangan eksternal: {$safeName} (" . format_backup_bytes(filesize($dest)) . ")", 'system', null);
+
+        send_backup_json_response([
+            'success' => true,
+            'message' => "Berkas cadangan '{$safeName}' berhasil diunggah ke server!",
+            'filename' => $safeName
+        ]);
+    }
+
     else {
         send_backup_json_response(['success' => false, 'message' => 'Aksi cadangan tidak dikenali.'], 400);
     }
