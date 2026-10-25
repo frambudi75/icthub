@@ -190,16 +190,30 @@ include __DIR__ . '/includes/header.php';
 <style>
   /* Document Vault Custom Styles */
   .vault-hero {
-    background: linear-gradient(135deg, rgba(0, 128, 128, 0.08) 0%, rgba(14, 165, 233, 0.08) 100%), var(--bg-card);
+    background: var(--bg-card);
     border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 1.5rem 1.75rem;
+    border-radius: var(--radius-lg);
+    padding: 1.35rem 1.6rem;
     margin-bottom: 1.5rem;
     display: flex;
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
     gap: 1.25rem;
+    box-shadow: var(--shadow-sm);
+    position: relative;
+    overflow: hidden;
+  }
+  .vault-hero::after {
+    content: '';
+    position: absolute;
+    top: -40px;
+    right: -40px;
+    width: 140px;
+    height: 140px;
+    background: radial-gradient(circle, rgba(0, 128, 128, 0.1) 0%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
   }
   .vault-stats-grid {
     display: grid;
@@ -210,24 +224,34 @@ include __DIR__ . '/includes/header.php';
   .vault-stat-card {
     background: var(--bg-card);
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
     padding: 1.15rem 1.25rem;
     display: flex;
     align-items: center;
     gap: 1rem;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+  .vault-stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--primary-border);
   }
   .vault-stat-icon {
-    width: 44px;
-    height: 44px;
-    border-radius: 10px;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    transition: transform 0.2s ease;
+  }
+  .vault-stat-card:hover .vault-stat-icon {
+    transform: scale(1.08);
   }
   .vault-stat-val {
-    font-size: 1.35rem;
+    font-size: 1.45rem;
     font-weight: 800;
     color: var(--text-main);
     line-height: 1.2;
@@ -451,17 +475,18 @@ include __DIR__ . '/includes/header.php';
   .vault-doc-card {
     background: var(--bg-card);
     border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 1.15rem;
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
-    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease;
   }
   .vault-doc-card:hover {
+    transform: translateY(-2px);
     border-color: var(--primary);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+    box-shadow: var(--shadow-md);
   }
   .vault-doc-header {
     display: flex;
@@ -469,9 +494,9 @@ include __DIR__ . '/includes/header.php';
     align-items: flex-start;
   }
   .vault-doc-icon {
-    width: 44px;
-    height: 44px;
-    border-radius: 8px;
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -479,6 +504,10 @@ include __DIR__ . '/includes/header.php';
     font-size: 0.72rem;
     letter-spacing: 0.5px;
     flex-shrink: 0;
+    transition: transform 0.2s ease;
+  }
+  .vault-doc-card:hover .vault-doc-icon {
+    transform: scale(1.06);
   }
   .vault-doc-title {
     font-size: 0.95rem;

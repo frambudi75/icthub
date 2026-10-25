@@ -88,14 +88,14 @@ ksort($uniqueMonths);
 
     <!-- Quick Action New Reports & Export -->
     <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-      <button type="button" id="btn_export_excel" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; min-height: 44px; color: var(--text-main);">
-        <span>📊</span> Ekspor Excel (.csv)
+      <button type="button" id="btn_export_excel" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; min-height: 40px;">
+        <?= app_icon('download', 14) ?> <span>Ekspor Excel (.csv)</span>
       </button>
-      <a href="form_indoor" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; min-height: 44px;">
-        <span>+</span> Buat PM Indoor
+      <a href="form_indoor" class="btn btn-primary btn-sm" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; min-height: 40px;">
+        <?= app_icon('plus', 14) ?> <span>Buat PM Indoor</span>
       </a>
-      <a href="form_outdoor" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; min-height: 44px; color: var(--secondary);">
-        <span>+</span> Buat PM Outdoor
+      <a href="form_outdoor" class="btn btn-primary-soft btn-sm" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; min-height: 40px;">
+        <?= app_icon('plus', 14) ?> <span>Buat PM Outdoor</span>
       </a>
     </div>
   </div>
@@ -116,44 +116,44 @@ ksort($uniqueMonths);
     <div class="card-body" style="padding: 1.25rem;">
       
       <!-- Stats Row -->
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-bottom: 1.25rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--border);">
-        <div style="display: flex; align-items: center; gap: 0.75rem;">
-          <div style="width: 44px; height: 44px; background: var(--bg-alt); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; color: var(--text-main); font-weight: bold;">
-            📋
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.25rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--border);">
+        <div style="display: flex; align-items: center; gap: 0.85rem; padding: 0.65rem 0.85rem; border-radius: var(--radius-md); background: var(--bg-alt); border: 1px solid var(--border);">
+          <div style="width: 44px; height: 44px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: var(--primary); flex-shrink: 0;">
+            <?= app_icon('clipboard-list', 22) ?>
           </div>
           <div>
-            <div style="font-size: 0.75rem; color: var(--text-subtle); text-transform: uppercase; font-weight: 600;">Total Laporan</div>
-            <div id="stat_total" style="font-size: 1.4rem; font-weight: 800; color: var(--text-main); line-height: 1.2;"><?= $totalReports ?></div>
+            <div style="font-size: 0.72rem; color: var(--text-subtle); text-transform: uppercase; font-weight: 700; letter-spacing: 0.03em;">Total Laporan</div>
+            <div id="stat_total" style="font-size: 1.45rem; font-weight: 800; color: var(--text-main); line-height: 1.2;"><?= $totalReports ?></div>
           </div>
         </div>
 
-        <div style="display: flex; align-items: center; gap: 0.75rem;">
-          <div style="width: 44px; height: 44px; background: var(--primary-subtle); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; color: var(--primary); font-weight: bold;">
-            IN
+        <div style="display: flex; align-items: center; gap: 0.85rem; padding: 0.65rem 0.85rem; border-radius: var(--radius-md); background: var(--bg-alt); border: 1px solid var(--border);">
+          <div style="width: 44px; height: 44px; background: var(--primary-subtle); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: var(--primary); flex-shrink: 0;">
+            <?= app_icon('building', 22) ?>
           </div>
           <div>
-            <div style="font-size: 0.75rem; color: var(--text-subtle); text-transform: uppercase; font-weight: 600;">PM Indoor (7 Hal)</div>
-            <div id="stat_indoor" style="font-size: 1.4rem; font-weight: 800; color: var(--primary); line-height: 1.2;"><?= $indoorCount ?></div>
+            <div style="font-size: 0.72rem; color: var(--text-subtle); text-transform: uppercase; font-weight: 700; letter-spacing: 0.03em;">PM Indoor (7 Hal)</div>
+            <div id="stat_indoor" style="font-size: 1.45rem; font-weight: 800; color: var(--primary); line-height: 1.2;"><?= $indoorCount ?></div>
           </div>
         </div>
 
-        <div style="display: flex; align-items: center; gap: 0.75rem;">
-          <div style="width: 44px; height: 44px; background: #e0f2fe; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; color: var(--secondary); font-weight: bold;">
-            OUT
+        <div style="display: flex; align-items: center; gap: 0.85rem; padding: 0.65rem 0.85rem; border-radius: var(--radius-md); background: var(--bg-alt); border: 1px solid var(--border);">
+          <div style="width: 44px; height: 44px; background: #e0f2fe; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #0284c7; flex-shrink: 0;">
+            <?= app_icon('tower', 22) ?>
           </div>
           <div>
-            <div style="font-size: 0.75rem; color: var(--text-subtle); text-transform: uppercase; font-weight: 600;">PM Outdoor (13 Hal)</div>
-            <div id="stat_outdoor" style="font-size: 1.4rem; font-weight: 800; color: var(--secondary); line-height: 1.2;"><?= $outdoorCount ?></div>
+            <div style="font-size: 0.72rem; color: var(--text-subtle); text-transform: uppercase; font-weight: 700; letter-spacing: 0.03em;">PM Outdoor (13 Hal)</div>
+            <div id="stat_outdoor" style="font-size: 1.45rem; font-weight: 800; color: #0284c7; line-height: 1.2;"><?= $outdoorCount ?></div>
           </div>
         </div>
 
-        <div style="display: flex; align-items: center; gap: 0.75rem;">
-          <div style="width: 44px; height: 44px; background: <?= $anomalyCount > 0 ? '#fffbeb' : 'var(--status-ok-bg)' ?>; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; color: <?= $anomalyCount > 0 ? '#b45309' : 'var(--status-ok)' ?>; font-weight: bold;">
-            <?= $anomalyCount > 0 ? '⚠️' : '✓' ?>
+        <div style="display: flex; align-items: center; gap: 0.85rem; padding: 0.65rem 0.85rem; border-radius: var(--radius-md); background: var(--bg-alt); border: 1px solid var(--border);">
+          <div style="width: 44px; height: 44px; background: <?= $anomalyCount > 0 ? '#fef3c7' : '#dcfce7' ?>; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: <?= $anomalyCount > 0 ? '#d97706' : '#16a34a' ?>; flex-shrink: 0;">
+            <?= $anomalyCount > 0 ? app_icon('alert-triangle', 22) : app_icon('check-circle', 22) ?>
           </div>
           <div>
-            <div style="font-size: 0.75rem; color: var(--text-subtle); text-transform: uppercase; font-weight: 600;">Kondisi Temuan</div>
-            <div id="stat_anomaly" style="font-size: 1.35rem; font-weight: 800; color: <?= $anomalyCount > 0 ? '#b45309' : 'var(--status-ok)' ?>; line-height: 1.2;">
+            <div style="font-size: 0.72rem; color: var(--text-subtle); text-transform: uppercase; font-weight: 700; letter-spacing: 0.03em;">Kondisi Temuan</div>
+            <div id="stat_anomaly" style="font-size: 1.3rem; font-weight: 800; color: <?= $anomalyCount > 0 ? '#d97706' : '#16a34a' ?>; line-height: 1.2;">
               <?= $anomalyCount > 0 ? $anomalyCount . ' Ada Temuan' : 'Semua Normal' ?>
             </div>
           </div>
@@ -170,10 +170,10 @@ ksort($uniqueMonths);
             id="report_search_input" 
             class="form-control" 
             placeholder="Cari nama site, lokasi, petugas PIC, atau leader..." 
-            style="padding-left: 2.25rem; font-size: 0.9rem;"
+            style="padding-left: 2.25rem; font-size: 0.88rem; min-height: 38px;"
           >
           <span style="position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); color: var(--text-subtle); pointer-events: none;">
-            🔍
+            <?= app_icon('search', 15) ?>
           </span>
         </div>
 
@@ -240,25 +240,36 @@ ksort($uniqueMonths);
     <div class="card-body" style="padding: 0;">
       <?php if (empty($reports)): ?>
         <div style="text-align: center; padding: 3.5rem 1.5rem; color: var(--text-subtle);">
-          <div style="font-size: 3.5rem; margin-bottom: 0.75rem;">📋</div>
-          <h4 style="font-size: 1.15rem; font-weight: 700; color: var(--text-main);">Belum Ada Riwayat Laporan</h4>
-          <p style="max-width: 460px; margin: 0.5rem auto 1.5rem auto; font-size: 0.9rem;">
+          <div style="width: 72px; height: 72px; border-radius: 18px; background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.2); display: inline-flex; align-items: center; justify-content: center; color: var(--primary); margin-bottom: 1rem;">
+            <?= app_icon('clipboard-list', 36) ?>
+          </div>
+          <h4 style="font-size: 1.15rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.35rem;">Belum Ada Riwayat Laporan</h4>
+          <p style="max-width: 460px; margin: 0 auto 1.5rem auto; font-size: 0.9rem; line-height: 1.5;">
             Saat teknisi menyelesaikan inspeksi lapangan melalui form PM Indoor atau PM Outdoor, dokumen laporan akan tersimpan di sini secara otomatis.
           </p>
           <div style="display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap;">
-            <a href="form_indoor" class="btn btn-primary" style="min-height: 44px;">+ Buat PM Indoor Baru</a>
-            <a href="form_outdoor" class="btn btn-secondary" style="min-height: 44px; color: var(--secondary);">+ Buat PM Outdoor Baru</a>
+            <a href="form_indoor" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 600;">
+              <?= app_icon('plus', 16) ?>
+              <span>Buat PM Indoor Baru</span>
+            </a>
+            <a href="form_outdoor" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--secondary); font-weight: 600;">
+              <?= app_icon('plus', 16) ?>
+              <span>Buat PM Outdoor Baru</span>
+            </a>
           </div>
         </div>
       <?php else: ?>
 
         <!-- No Results Match State (Shown when filter yields 0 matches) -->
         <div id="no_filter_match" style="display: none; text-align: center; padding: 3rem 1.5rem; color: var(--text-subtle);">
-          <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🔎</div>
-          <h4 style="font-size: 1.05rem; font-weight: 700; color: var(--text-main);">Tidak ada laporan yang cocok</h4>
+          <div style="width: 56px; height: 56px; border-radius: 14px; background: rgba(148, 163, 184, 0.1); border: 1px solid rgba(148, 163, 184, 0.2); display: inline-flex; align-items: center; justify-content: center; color: var(--text-subtle); margin-bottom: 0.75rem;">
+            <?= app_icon('search', 28) ?>
+          </div>
+          <h4 style="font-size: 1.05rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.25rem;">Tidak ada laporan yang cocok</h4>
           <p style="font-size: 0.85rem; margin-top: 0.25rem;">Coba ganti kata kunci pencarian atau ubah filter kategori.</p>
-          <button type="button" id="btn_reset_filter" class="btn btn-secondary btn-sm" style="margin-top: 1rem; min-height: 40px;">
-            Reset Filter
+          <button type="button" id="btn_reset_filter" class="btn btn-secondary btn-sm" style="margin-top: 1rem; min-height: 40px; display: inline-flex; align-items: center; gap: 6px;">
+            <?= app_icon('refresh', 14) ?>
+            <span>Reset Filter</span>
           </button>
         </div>
 
@@ -491,14 +502,17 @@ ksort($uniqueMonths);
     <!-- Floating Batch Actions Bar -->
     <div id="batch_action_bar" class="batch-action-bar no-print" style="display: none;">
       <div style="font-size: 0.85rem; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 6px;">
-        <span>☑️</span> Terpilih: <span id="batch_selected_count" style="color: var(--primary); font-weight: 800; font-size: 0.95rem;">0</span> Laporan
+        <span style="color: var(--primary); display: inline-flex; align-items: center;"><?= app_icon('check-circle', 16) ?></span>
+        <span>Terpilih: <strong id="batch_selected_count" style="color: var(--primary); font-weight: 800; font-size: 0.95rem;">0</strong> Laporan</span>
       </div>
       <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
         <button type="button" id="btn_batch_download_zip" class="btn btn-sm btn-primary" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; min-height: 38px;">
-          <span>📦</span> Unduh Berkas ZIP PDF
+          <?= app_icon('archive', 15) ?>
+          <span class="btn-text">Unduh Berkas ZIP PDF</span>
         </button>
         <button type="button" id="btn_batch_delete" class="btn btn-sm" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; background: #ef4444; color: #ffffff; border: 1px solid #dc2626; min-height: 38px;">
-          <span>🗑️</span> Hapus Terpilih
+          <?= app_icon('trash', 15) ?>
+          <span>Hapus Terpilih</span>
         </button>
         <button type="button" id="btn_batch_cancel" class="btn btn-sm btn-secondary" style="color: var(--text-subtle); min-height: 38px;">
           Batal
@@ -755,8 +769,9 @@ ksort($uniqueMonths);
           return;
         }
 
+        const origHtml = btnBatchZip.innerHTML;
         btnBatchZip.disabled = true;
-        btnBatchZip.innerHTML = '<span>⏳ Menyiapkan ZIP...</span>';
+        btnBatchZip.innerHTML = '<span style="display:inline-flex;align-items:center;gap:6px;"><span class="app-spinner" style="display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin 0.75s linear infinite;"></span> Menyiapkan ZIP...</span>';
 
         const form = document.createElement('form');
         form.method = 'POST';
@@ -774,7 +789,7 @@ ksort($uniqueMonths);
 
         setTimeout(() => {
           btnBatchZip.disabled = false;
-          btnBatchZip.innerHTML = '<span>📦</span> Unduh Berkas ZIP PDF';
+          btnBatchZip.innerHTML = origHtml;
         }, 3000);
       });
     }
