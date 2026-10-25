@@ -11,15 +11,30 @@
  * - mark_all_read: Mark all active announcements as read
  * - delete: Deactivate/delete an announcement (Superadmin ONLY)
  */
-header('Content-Type: application/json; charset=utf-8');
+
+// Buffer any possible PHP notices or warnings to ensure 100% clean JSON response
+ob_start();
+
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/discord.php';
+require_once __DIR__ . '/../includes/audit.php';
+
+/**
+ * Output pure clean JSON response safely
+ */
+function json_exit(array $data, int $code = 200): void {
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+    http_response_code($code);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
 
 if (!is_logged_in()) {
-    http_response_code(401);
-    echo json_encode(['success' => false, 'message' => 'Sesi Anda telah berakhir, silakan login kembali.']);
-    exit;
+    json_exit(['success' => false, 'message' => 'Sesi Anda telah berakhir, silakan login kembali.'], 401);
 }
 
 $currentUser = current_user();
@@ -132,7 +147,7 @@ try {
                 }
             }
 
-            echo json_encode([
+            json_exit([
                 'success' => true,
                 'unread_count' => $unreadCount,
                 'broadcasts' => $broadcasts,
@@ -144,23 +159,19 @@ try {
         case 'send':
             // HANYA SUPER ADMIN YANG BERHAK MENYIARKAN NOTIFIKASI
             if (!$isSuperAdmin) {
-                http_response_code(403);
-                echo json_encode([
+                json_exit([
                     'success' => false,
                     'message' => 'Akses ditolak: Hanya Super Admin yang memiliki wewenang mengirim push notifikasi sistem.'
-                ]);
-                exit;
+                ], 403);
             }
 
             if ($method !== 'POST') {
-                http_response_code(405);
-                echo json_encode(['success' => false, 'message' => 'Metode request tidak diizinkan.']);
-                exit;
+                json_exit(['success' => false, 'message' => 'Metode request tidak diizinkan.'], 405);
             }
 
             $title = trim($_POST['title'] ?? '');
             $message = trim($_POST['message'] ?? '');
-            $type = trim($_POST['type'] ?? 'info');
+            $type = trim($_POST['broadcast_type'] ?? $_POST['type'] ?? 'info');
             $targetRole = trim($_POST['target_role'] ?? 'all');
             $actionUrl = trim($_POST['action_url'] ?? '');
             $expiresIn = trim($_POST['expires_in'] ?? '24h');
@@ -192,13 +203,11 @@ try {
             }
 
             if (empty($title)) {
-                echo json_encode(['success' => false, 'message' => 'Judul pengumuman wajib diisi.']);
-                exit;
+                json_exit(['success' => false, 'message' => 'Judul pengumuman wajib diisi.']);
             }
 
             if (empty($message)) {
-                echo json_encode(['success' => false, 'message' => 'Isi pesan pengumuman wajib diisi.']);
-                exit;
+                json_exit(['success' => false, 'message' => 'Isi pesan pengumuman wajib diisi.']);
             }
 
             $allowedTypes = ['info', 'warning', 'urgent', 'maintenance'];
@@ -246,12 +255,13 @@ try {
             } catch (Exception $eRead) {}
 
             // Catat audit log
-            if (function_exists('log_audit_action')) {
-                log_audit_action(
-                    'broadcast_notification_created',
-                    'broadcast_notifications',
-                    $broadcastId,
-                    "Kirim push notifikasi: '{$title}' (Tipe: {$type}, Target: {$targetRole})"
+            if (function_exists('log_audit_event')) {
+                log_audit_event(
+                    'system',
+                    'BROADCAST_NOTIFICATION_CREATED',
+                    "Kirim push notifikasi: '{$title}' (Tipe: {$type}, Target: {$targetRole})",
+                    'broadcast_notification',
+                    $broadcastId
                 );
             }
 
@@ -265,7 +275,7 @@ try {
                 }
             }
 
-            echo json_encode([
+            json_exit([
                 'success' => true,
                 'message' => 'Push notifikasi sistem berhasil disiarkan ke seluruh akun!',
                 'broadcast_id' => $broadcastId
@@ -275,8 +285,7 @@ try {
         case 'dismiss':
             $broadcastId = (int)($_POST['broadcast_id'] ?? 0);
             if ($broadcastId <= 0) {
-                echo json_encode(['success' => false, 'message' => 'ID Notifikasi tidak valid.']);
-                exit;
+                json_exit(['success' => false, 'message' => 'ID Notifikasi tidak valid.']);
             }
 
             if ($driver === 'sqlite') {
@@ -294,14 +303,13 @@ try {
             }
             $stmt->execute([$broadcastId, $userId]);
 
-            echo json_encode(['success' => true]);
+            json_exit(['success' => true]);
             break;
 
         case 'mark_read':
             $broadcastId = (int)($_POST['broadcast_id'] ?? 0);
             if ($broadcastId <= 0) {
-                echo json_encode(['success' => false, 'message' => 'ID Notifikasi tidak valid.']);
-                exit;
+                json_exit(['success' => false, 'message' => 'ID Notifikasi tidak valid.']);
             }
 
             if ($driver === 'sqlite') {
@@ -319,7 +327,7 @@ try {
             }
             $stmt->execute([$broadcastId, $userId]);
 
-            echo json_encode(['success' => true]);
+            json_exit(['success' => true]);
             break;
 
         case 'mark_all_read':
@@ -350,47 +358,43 @@ try {
                 } catch (Exception $e) {}
             }
 
-            echo json_encode(['success' => true, 'message' => 'Semua notifikasi telah ditandai dibaca.']);
+            json_exit(['success' => true, 'message' => 'Semua notifikasi telah ditandai dibaca.']);
             break;
 
         case 'delete':
             // HANYA SUPER ADMIN YANG BERHAK MENGHAPUS / MENONAKTIFKAN PENGUMUMAN
             if (!$isSuperAdmin) {
-                http_response_code(403);
-                echo json_encode(['success' => false, 'message' => 'Akses ditolak: Hanya Super Admin yang berhak menghapus pengumuman.']);
-                exit;
+                json_exit(['success' => false, 'message' => 'Akses ditolak: Hanya Super Admin yang berhak menghapus pengumuman.'], 403);
             }
 
             $broadcastId = (int)($_POST['broadcast_id'] ?? 0);
             if ($broadcastId <= 0) {
-                echo json_encode(['success' => false, 'message' => 'ID Pengumuman tidak valid.']);
-                exit;
+                json_exit(['success' => false, 'message' => 'ID Pengumuman tidak valid.']);
             }
 
             $stmtDel = $pdo->prepare("UPDATE broadcast_notifications SET is_active = 0 WHERE id = ?");
             $stmtDel->execute([$broadcastId]);
 
-            if (function_exists('log_audit_action')) {
-                log_audit_action(
-                    'broadcast_notification_deleted',
-                    'broadcast_notifications',
-                    $broadcastId,
-                    "Menonaktifkan pengumuman ID #{$broadcastId}"
+            if (function_exists('log_audit_event')) {
+                log_audit_event(
+                    'system',
+                    'BROADCAST_NOTIFICATION_DELETED',
+                    "Menonaktifkan pengumuman ID #{$broadcastId}",
+                    'broadcast_notification',
+                    $broadcastId
                 );
             }
 
-            echo json_encode(['success' => true, 'message' => 'Pengumuman berhasil dinonaktifkan.']);
+            json_exit(['success' => true, 'message' => 'Pengumuman berhasil dinonaktifkan.']);
             break;
 
         default:
-            http_response_code(400);
-            echo json_encode(['success' => false, 'message' => 'Aksi tidak dikenal.']);
+            json_exit(['success' => false, 'message' => 'Aksi tidak dikenal.'], 400);
             break;
     }
 } catch (Throwable $e) {
-    http_response_code(500);
-    echo json_encode([
+    json_exit([
         'success' => false,
         'message' => 'Terjadi kesalahan sistem saat memproses notifikasi: ' . $e->getMessage()
-    ]);
+    ], 500);
 }

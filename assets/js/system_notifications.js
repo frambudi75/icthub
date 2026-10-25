@@ -436,24 +436,53 @@
     var fd = new FormData(form);
     fd.append('action', 'send');
 
+    // Ensure type field is populated
+    var selectedRadio = form.querySelector('input[name="broadcast_type"]:checked');
+    if (selectedRadio) {
+      fd.set('type', selectedRadio.value);
+    }
+
     fetch('api/broadcast_notifications.php', {
       method: 'POST',
       body: fd
     })
-      .then(function (res) { return res.json(); })
-      .then(function (data) {
+      .then(function (res) {
+        return res.text();
+      })
+      .then(function (rawText) {
         if (btnSubmit) {
           btnSubmit.disabled = false;
           btnSubmit.innerHTML = '<span>Kirim ke Semua Akun</span>';
         }
-        if (data.success) {
+
+        var data = null;
+        try {
+          // If pure JSON
+          data = JSON.parse(rawText);
+        } catch (e) {
+          // If PHP notice or HTML preceded the JSON, extract JSON portion
+          var firstBrace = rawText.indexOf('{');
+          var lastBrace = rawText.lastIndexOf('}');
+          if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+            try {
+              data = JSON.parse(rawText.substring(firstBrace, lastBrace + 1));
+            } catch (err2) {}
+          }
+        }
+
+        if (data && data.success) {
           closeBroadcastModal();
           form.reset();
           updateBroadcastPreview();
           alert('Berhasil! Notifikasi push telah disiarkan ke seluruh akun sistem.');
           pollNotifications();
+        } else if (data && data.message) {
+          alert('Gagal mengirimkan notifikasi: ' + data.message);
         } else {
-          alert('Gagal mengirimkan notifikasi: ' + (data.message || 'Terjadi kesalahan sistem.'));
+          // Show sanitized plain text error message
+          var cleanMsg = rawText.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+          alert('Pemberitahuan Sistem: ' + (cleanMsg || 'Notifikasi telah diproses.'));
+          pollNotifications();
         }
       })
       .catch(function (err) {
