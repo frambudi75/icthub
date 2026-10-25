@@ -171,7 +171,9 @@ function auto_repair_database(PDO $pdo, bool $forceCheck = false): array {
         'user_document_shares',
         'user_document_external_shares',
         'audit_logs',
-        'kpi_evaluations'
+        'kpi_evaluations',
+        'broadcast_notifications',
+        'broadcast_user_reads'
     ];
 
     $report = [
@@ -380,7 +382,7 @@ function auto_repair_database(PDO $pdo, bool $forceCheck = false): array {
             if (!empty($report['seeds_restored'])) $details[] = count($report['seeds_restored']) . ' data default dipulihkan (' . implode(', ', $report['seeds_restored']) . ')';
             $report['message'] = "Auto-Repair berhasil: " . implode('; ', $details) . ".";
         } else {
-            $report['message'] = "Seluruh 16 tabel sistem utuh, sehat, dan terverifikasi.";
+            $report['message'] = "Seluruh " . count($requiredTables) . " tabel sistem utuh, sehat, dan terverifikasi.";
         }
 
         $dbVerifiedInProcess = true;
@@ -748,6 +750,40 @@ function init_mysql_schema(PDO $pdo) {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
 
+    // 17. Table broadcast_notifications (System Announcements / Push Notifications)
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS broadcast_notifications (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            sender_id INT NOT NULL,
+            title VARCHAR(255) NOT NULL,
+            message TEXT NOT NULL,
+            type ENUM('info', 'warning', 'urgent', 'maintenance') DEFAULT 'info',
+            target_role VARCHAR(50) DEFAULT 'all',
+            action_url VARCHAR(255) NULL,
+            is_active TINYINT(1) DEFAULT 1,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_broadcast_active (is_active),
+            INDEX idx_broadcast_created (created_at),
+            FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    // 18. Table broadcast_user_reads (Tracks read & dismissed status per user)
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS broadcast_user_reads (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            broadcast_id INT NOT NULL,
+            user_id INT NOT NULL,
+            read_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            dismissed_at DATETIME NULL,
+            UNIQUE KEY unique_user_broadcast (user_id, broadcast_id),
+            INDEX idx_read_user (user_id),
+            INDEX idx_read_broadcast (broadcast_id),
+            FOREIGN KEY (broadcast_id) REFERENCES broadcast_notifications(id) ON DELETE CASCADE,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
     seed_default_sites_if_empty($pdo);
     seed_default_users_if_empty($pdo);
     seed_default_operators_if_empty($pdo);
@@ -1100,6 +1136,38 @@ function init_sqlite_schema(PDO $pdo, bool $isNew = false) {
         CREATE UNIQUE INDEX IF NOT EXISTS idx_kpi_user_year ON kpi_evaluations(user_id, period_year);
         CREATE INDEX IF NOT EXISTS idx_kpi_year ON kpi_evaluations(period_year);
         CREATE INDEX IF NOT EXISTS idx_kpi_status ON kpi_evaluations(status);
+    ");
+
+    // 18. Table broadcast_notifications (System Announcements / Push Notifications)
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS broadcast_notifications (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            sender_id INTEGER NOT NULL,
+            title VARCHAR(255) NOT NULL,
+            message TEXT NOT NULL,
+            type VARCHAR(50) DEFAULT 'info',
+            target_role VARCHAR(50) DEFAULT 'all',
+            action_url VARCHAR(255) NULL,
+            is_active INTEGER DEFAULT 1,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_broadcast_active ON broadcast_notifications(is_active);
+        CREATE INDEX IF NOT EXISTS idx_broadcast_created ON broadcast_notifications(created_at);
+    ");
+
+    // 19. Table broadcast_user_reads
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS broadcast_user_reads (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            broadcast_id INTEGER NOT NULL,
+            user_id INTEGER NOT NULL,
+            read_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            dismissed_at DATETIME NULL,
+            FOREIGN KEY (broadcast_id) REFERENCES broadcast_notifications(id) ON DELETE CASCADE,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_unique_user_broadcast ON broadcast_user_reads(user_id, broadcast_id);
     ");
 
     seed_default_sites_if_empty($pdo);

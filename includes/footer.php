@@ -323,6 +323,7 @@ $curPage = basename($_SERVER['PHP_SELF'] ?? 'index.php');
 <script src="assets/js/html2pdf.bundle.min.js"></script>
 <script src="assets/js/draft_manager.js?v=<?= filemtime(__DIR__ . '/../assets/js/draft_manager.js') ?>"></script>
 <script src="assets/js/qr_scanner.js?v=<?= filemtime(__DIR__ . '/../assets/js/qr_scanner.js') ?>"></script>
+<script src="assets/js/system_notifications.js?v=<?= file_exists(__DIR__ . '/../assets/js/system_notifications.js') ? filemtime(__DIR__ . '/../assets/js/system_notifications.js') : time() ?>"></script>
 <script src="assets/js/app.js?v=<?= filemtime(__DIR__ . '/../assets/js/app.js') ?>_v10"></script>
 <script>
 

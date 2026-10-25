@@ -330,7 +330,13 @@ include __DIR__ . '/includes/header.php';
           Kelola akun teknisi &amp; admin, otorisasi role berjenjang, dan reset password dengan sesi aktif 12 jam.
         </p>
       </div>
-      <div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+        <?php if (has_role('superadmin')): ?>
+          <button type="button" class="btn btn-secondary" onclick="openBroadcastModal()" style="display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0.6rem 1.15rem; font-weight: 700; background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-strong);" title="Kirim Notifikasi Push ke Seluruh Akun">
+            <?= app_icon('megaphone', 16, '', 'var(--primary)') ?>
+            <span>Kirim Notifikasi Sistem</span>
+          </button>
+        <?php endif; ?>
         <button type="button" class="btn btn-primary" onclick="openAddUserModal()" style="display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0.6rem 1.35rem; font-weight: 700; box-shadow: 0 4px 12px rgba(0, 128, 128, 0.25);">
           <?= app_icon('user-plus', 16) ?>
           <span>Tambah Pengguna Baru</span>

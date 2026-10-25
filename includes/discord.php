@@ -473,3 +473,64 @@ function discord_notify_document_upload(string $title, string $category, string 
 
     return send_discord_notification('noc', $embed);
 }
+
+/**
+ * Kirim Notifikasi Discord Pengumuman Sistem / Push Broadcast dari Super Admin
+ */
+function notify_discord_broadcast(string $title, string $message, string $type, string $senderName, string $targetRole = 'all'): bool {
+    $colors = [
+        'info' => 0x0284C7,        // Blue
+        'maintenance' => 0xF59E0B, // Amber
+        'warning' => 0xEA580C,     // Orange
+        'urgent' => 0xDC2626       // Red
+    ];
+    $color = $colors[$type] ?? 0x008080;
+
+    $typeLabels = [
+        'info' => 'ℹ️ Informasi Sistem',
+        'maintenance' => '🛠️ Pemeliharaan Server',
+        'warning' => '⚠️ Peringatan Operasional',
+        'urgent' => '🚨 Mendesak / Urgent'
+    ];
+    $typeLabel = $typeLabels[$type] ?? '📢 Pengumuman Sistem';
+
+    $baseUrl = get_server_base_url();
+    $appTitle = get_system_setting('app_title', get_system_setting('company_name', 'IASS SBU ICT KNO'));
+
+    $fields = [
+        [
+            'name' => '👤 Pengirim (Otoritas)',
+            'value' => $senderName . ' (Super Admin)',
+            'inline' => true
+        ],
+        [
+            'name' => '🎯 Target Penerima',
+            'value' => ($targetRole === 'all') ? 'Semua Pengguna' : ucfirst($targetRole),
+            'inline' => true
+        ],
+        [
+            'name' => '🏷️ Kategori',
+            'value' => $typeLabel,
+            'inline' => true
+        ],
+        [
+            'name' => '📝 Isi Pengumuman',
+            'value' => (mb_strlen($message) > 1000) ? mb_substr($message, 0, 997) . '...' : $message,
+            'inline' => false
+        ]
+    ];
+
+    $embed = [
+        'title' => '📢 ' . $title,
+        'description' => 'Pengumuman push resmi dari Super Admin untuk seluruh personel sistem.',
+        'url' => $baseUrl,
+        'color' => $color,
+        'fields' => $fields,
+        'footer' => [
+            'text' => $appTitle . ' • Push Announcement Broadcast'
+        ],
+        'timestamp' => date('c')
+    ];
+
+    return send_discord_notification('noc', $embed);
+}

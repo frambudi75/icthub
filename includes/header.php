@@ -372,6 +372,41 @@ $sysAppLogo = get_system_setting('app_logo_path', 'assets/img/logo_ias.png?v=3')
           <?= app_icon('smartphone', 14) ?>
           <span>Pasang App</span>
         </button>
+
+        <!-- Notification Bell & Dropdown -->
+        <div class="topbar-notif-wrapper">
+          <button type="button" class="topbar-notif-btn" id="btn_topbar_notif_bell" aria-label="Notifikasi & Pengumuman Sistem" title="Pengumuman & Notifikasi Sistem">
+            <?= app_icon('bell', 16) ?>
+            <span class="topbar-notif-badge" id="topbar_notif_badge" style="display: none;">0</span>
+          </button>
+          
+          <div class="topbar-notif-dropdown" id="topbar_notif_dropdown">
+            <div class="notif-dropdown-header">
+              <span class="notif-dropdown-title">
+                <?= app_icon('bell', 16, '', 'var(--primary)') ?>
+                <span>Pemberitahuan Sistem</span>
+              </span>
+              <div class="notif-dropdown-actions">
+                <?php if (has_role('superadmin')): ?>
+                  <button type="button" class="btn btn-sm" onclick="openBroadcastModal()" style="background: var(--primary); color: #fff; font-size: 0.7rem; font-weight: 700; border: none; padding: 0.2rem 0.55rem; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer;" title="Kirim Pengumuman Baru ke Semua Akun">
+                    <?= app_icon('megaphone', 12, '', '#ffffff') ?>
+                    <span>+ Buat</span>
+                  </button>
+                <?php endif; ?>
+                <button type="button" class="notif-dropdown-btn-link" onclick="markAllBroadcastsRead()">Tandai Dibaca</button>
+              </div>
+            </div>
+            
+            <div class="notif-dropdown-body" id="topbar_notif_list">
+              <!-- Diisi secara otomatis melalui system_notifications.js -->
+            </div>
+            <div id="topbar_notif_empty" class="notif-dropdown-empty" style="display: none;">
+              <div style="font-size: 1.5rem; margin-bottom: 6px; opacity: 0.5;">🔔</div>
+              <div>Belum ada pengumuman sistem baru.</div>
+            </div>
+          </div>
+        </div>
+
         <a href="<?= get_app_base_url() ?>profile" class="topbar-user-badge" title="Profil Saya (<?= htmlspecialchars($currentUser['full_name'] ?? $currentUser['username'] ?? 'User') ?>)" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px; padding: 0.22rem 0.6rem; border-radius: 20px; background: var(--bg-alt); border: 1px solid var(--border); font-size: 0.75rem; font-weight: 600; color: var(--text-main);">
           <span style="width: 22px; height: 22px; border-radius: 50%; background: var(--primary); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 0.68rem; font-weight: 700;">
             <?= strtoupper(substr($currentUser['username'] ?? 'U', 0, 2)) ?>
@@ -448,4 +483,105 @@ $sysAppLogo = get_system_setting('app_logo_path', 'assets/img/logo_ias.png?v=3')
         if (btnCollapse) btnCollapse.addEventListener('click', toggleSidebarCollapse);
       });
     </script>
+
+    <?php if (has_role('superadmin')): ?>
+    <!-- Superadmin Push Notification Broadcast Modal -->
+    <div id="broadcast_send_modal" class="broadcast-modal-backdrop no-print" style="display: none;">
+      <div class="broadcast-modal-dialog">
+        <div class="broadcast-modal-header">
+          <div class="broadcast-modal-title">
+            <?= app_icon('megaphone', 18, '', 'var(--primary)') ?>
+            <span>Kirim Push Notifikasi ke Seluruh Akun</span>
+          </div>
+          <button type="button" class="sidebar-close-btn" onclick="closeBroadcastModal()" style="background:none; border:none; font-size:1.4rem; cursor:pointer;" aria-label="Tutup">&times;</button>
+        </div>
+        
+        <form id="form_broadcast_send" onsubmit="submitBroadcastForm(event)">
+          <div class="broadcast-modal-body">
+            
+            <div>
+              <label style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted); display: block; margin-bottom: 6px;">Pilih Kategori Pemberitahuan:</label>
+              <div class="broadcast-type-selector">
+                <label class="broadcast-type-option">
+                  <input type="radio" name="broadcast_type" value="info" checked onchange="updateBroadcastPreview()">
+                  <span class="broadcast-type-label">
+                    <span style="font-size: 1.1rem; margin-bottom: 2px;">ℹ️</span>
+                    <span>Info Biasa</span>
+                  </span>
+                </label>
+                <label class="broadcast-type-option">
+                  <input type="radio" name="broadcast_type" value="maintenance" onchange="updateBroadcastPreview()">
+                  <span class="broadcast-type-label">
+                    <span style="font-size: 1.1rem; margin-bottom: 2px;">🛠️</span>
+                    <span>Maintenance</span>
+                  </span>
+                </label>
+                <label class="broadcast-type-option">
+                  <input type="radio" name="broadcast_type" value="warning" onchange="updateBroadcastPreview()">
+                  <span class="broadcast-type-label">
+                    <span style="font-size: 1.1rem; margin-bottom: 2px;">⚠️</span>
+                    <span>Peringatan</span>
+                  </span>
+                </label>
+                <label class="broadcast-type-option">
+                  <input type="radio" name="broadcast_type" value="urgent" onchange="updateBroadcastPreview()">
+                  <span class="broadcast-type-label">
+                    <span style="font-size: 1.1rem; margin-bottom: 2px;">🚨</span>
+                    <span>Mendesak</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <label style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted); display: block; margin-bottom: 4px;">Target Penerima:</label>
+              <select name="target_role" class="form-control" style="font-size: 0.85rem; padding: 0.5rem 0.75rem;">
+                <option value="all">🌐 Seluruh Pengguna Sistem (Semua Akun)</option>
+                <option value="user">👷 Khusus Teknisi Lapangan / User Biasa</option>
+                <option value="admin">🛡️ Khusus Admin & Super Admin</option>
+              </select>
+            </div>
+
+            <div>
+              <label style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted); display: block; margin-bottom: 4px;">Judul Notifikasi <span style="color: #dc2626;">*</span>:</label>
+              <input type="text" name="title" id="broadcast_input_title" class="form-control" placeholder="Contoh: Pemeliharaan Server Jam 23:00 WIB" maxlength="255" required oninput="updateBroadcastPreview()" style="font-size: 0.85rem; font-weight: 600;">
+            </div>
+
+            <div>
+              <label style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted); display: block; margin-bottom: 4px;">Isi Pesan Pengumuman <span style="color: #dc2626;">*</span>:</label>
+              <textarea name="message" id="broadcast_input_message" class="form-control" rows="3" placeholder="Tuliskan informasi penting atau instruksi untuk seluruh teknisi..." required oninput="updateBroadcastPreview()" style="font-size: 0.82rem; resize: vertical;"></textarea>
+            </div>
+
+            <div>
+              <label style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted); display: block; margin-bottom: 4px;">Tautan Tombol Aksi (Opsional):</label>
+              <input type="text" name="action_url" class="form-control" placeholder="Misal: daily_activity atau https://..." style="font-size: 0.82rem;">
+            </div>
+
+            <!-- Live Preview Box -->
+            <div>
+              <label style="font-size: 0.74rem; font-weight: 700; color: var(--text-subtle); display: block; margin-bottom: 4px;">Pratinjau Tampilan di Layar Pengguna:</label>
+              <div class="broadcast-live-preview">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
+                  <span id="broadcast_preview_badge"><span class="broadcast-type-pill pill-info">ℹ️ Info Biasa</span></span>
+                  <span style="font-size: 0.68rem; color: var(--text-subtle);">Baru saja</span>
+                </div>
+                <div id="broadcast_preview_title" style="font-weight: 700; font-size: 0.85rem; color: var(--text-main); margin-bottom: 3px;">Judul Pengumuman</div>
+                <div id="broadcast_preview_message" style="font-size: 0.76rem; color: var(--text-muted); line-height: 1.4;">Isi pesan pengumuman akan ditampilkan di sini kepada seluruh pengguna sistem...</div>
+                <div style="margin-top: 6px; font-size: 0.7rem; color: var(--text-subtle);">Oleh: <strong><?= htmlspecialchars($currentUser['full_name'] ?? $currentUser['username'] ?? 'Super Admin') ?></strong></div>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="broadcast-modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="closeBroadcastModal()" style="font-size: 0.82rem; padding: 0.45rem 1rem;">Batal</button>
+            <button type="submit" id="btn_submit_broadcast" class="btn btn-primary" style="font-size: 0.82rem; font-weight: 700; padding: 0.45rem 1.25rem; display: inline-flex; align-items: center; gap: 6px;">
+              <?= app_icon('send', 14, '', '#ffffff') ?>
+              <span>Kirim ke Semua Akun</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <?php endif; ?>
 

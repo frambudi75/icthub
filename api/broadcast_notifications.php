@@ -1,0 +1,349 @@
+<?php
+/**
+ * API: System Broadcast & Push Notifications
+ * IASS SBU ICT KNO
+ * 
+ * Supports:
+ * - poll / list: Get active announcements, unread counts, and undismissed alerts
+ * - send: Broadcast announcement to all users (Superadmin ONLY)
+ * - dismiss: Dismiss floating popup for the current user
+ * - mark_read: Mark single announcement as read
+ * - mark_all_read: Mark all active announcements as read
+ * - delete: Deactivate/delete an announcement (Superadmin ONLY)
+ */
+header('Content-Type: application/json; charset=utf-8');
+require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../includes/discord.php';
+
+if (!is_logged_in()) {
+    http_response_code(401);
+    echo json_encode(['success' => false, 'message' => 'Sesi Anda telah berakhir, silakan login kembali.']);
+    exit;
+}
+
+$currentUser = current_user();
+$userId = (int)($currentUser['id'] ?? 0);
+$userRole = strtolower($currentUser['role'] ?? 'user');
+$isSuperAdmin = ($userRole === 'superadmin');
+
+$pdo = get_db_connection();
+$driver = strtolower($pdo->getAttribute(PDO::ATTR_DRIVER_NAME));
+
+$method = $_SERVER['REQUEST_METHOD'];
+$action = trim($_POST['action'] ?? $_GET['action'] ?? 'poll');
+
+// Helper relative time
+function get_relative_time(string $datetime): string {
+    $time = strtotime($datetime);
+    if (!$time) return $datetime;
+    $diff = time() - $time;
+    if ($diff < 5) return 'Baru saja';
+    if ($diff < 60) return $diff . ' detik lalu';
+    if ($diff < 3600) return floor($diff / 60) . ' mnt lalu';
+    if ($diff < 86400) return floor($diff / 3600) . ' jam lalu';
+    if ($diff < 172800) return 'Kemarin ' . date('H:i', $time);
+    return date('d/m/Y H:i', $time);
+}
+
+try {
+    switch ($action) {
+        case 'poll':
+        case 'list':
+            // Ambil notifikasi aktif yang ditargetkan untuk user ini (all atau role spesifik)
+            $query = "
+                SELECT 
+                    bn.id,
+                    bn.sender_id,
+                    bn.title,
+                    bn.message,
+                    bn.type,
+                    bn.target_role,
+                    bn.action_url,
+                    bn.created_at,
+                    u.full_name AS sender_name,
+                    u.username AS sender_username,
+                    u.role AS sender_role,
+                    CASE WHEN bur.read_at IS NOT NULL THEN 1 ELSE 0 END AS is_read,
+                    CASE WHEN bur.dismissed_at IS NOT NULL THEN 1 ELSE 0 END AS is_dismissed
+                FROM broadcast_notifications bn
+                LEFT JOIN users u ON bn.sender_id = u.id
+                LEFT JOIN broadcast_user_reads bur ON bn.id = bur.broadcast_id AND bur.user_id = ?
+                WHERE bn.is_active = 1
+                  AND (bn.target_role = 'all' OR bn.target_role = ?)
+                ORDER BY bn.id DESC
+                LIMIT 20
+            ";
+            $stmt = $pdo->prepare($query);
+            $stmt->execute([$userId, $userRole]);
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            $broadcasts = [];
+            $undismissed = [];
+            $unreadCount = 0;
+
+            foreach ($rows as $r) {
+                $isRead = (int)$r['is_read'] === 1;
+                $isDismissed = (int)$r['is_dismissed'] === 1;
+
+                if (!$isRead) {
+                    $unreadCount++;
+                }
+
+                $item = [
+                    'id' => (int)$r['id'],
+                    'title' => (string)$r['title'],
+                    'message' => (string)$r['message'],
+                    'type' => (string)$r['type'],
+                    'target_role' => (string)$r['target_role'],
+                    'action_url' => $r['action_url'] ? (string)$r['action_url'] : null,
+                    'created_at' => (string)$r['created_at'],
+                    'time_ago' => get_relative_time($r['created_at']),
+                    'sender_name' => $r['sender_name'] ?: ($r['sender_username'] ?: 'Super Admin'),
+                    'sender_role' => $r['sender_role'] ?: 'superadmin',
+                    'is_read' => $isRead,
+                    'is_dismissed' => $isDismissed
+                ];
+
+                $broadcasts[] = $item;
+
+                // Hanya sertakan di undismissed jika belum pernah di-dismiss dan dibuat dalam 7 hari terakhir
+                if (!$isDismissed && (time() - strtotime($r['created_at'])) < (7 * 86400)) {
+                    $undismissed[] = $item;
+                }
+            }
+
+            echo json_encode([
+                'success' => true,
+                'unread_count' => $unreadCount,
+                'broadcasts' => $broadcasts,
+                'undismissed' => $undismissed,
+                'can_broadcast' => $isSuperAdmin
+            ]);
+            break;
+
+        case 'send':
+            // HANYA SUPER ADMIN YANG BERHAK MENYIARKAN NOTIFIKASI
+            if (!$isSuperAdmin) {
+                http_response_code(403);
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'Akses ditolak: Hanya Super Admin yang memiliki wewenang mengirim push notifikasi sistem.'
+                ]);
+                exit;
+            }
+
+            if ($method !== 'POST') {
+                http_response_code(405);
+                echo json_encode(['success' => false, 'message' => 'Metode request tidak diizinkan.']);
+                exit;
+            }
+
+            $title = trim($_POST['title'] ?? '');
+            $message = trim($_POST['message'] ?? '');
+            $type = trim($_POST['type'] ?? 'info');
+            $targetRole = trim($_POST['target_role'] ?? 'all');
+            $actionUrl = trim($_POST['action_url'] ?? '');
+
+            if (empty($title)) {
+                echo json_encode(['success' => false, 'message' => 'Judul pengumuman wajib diisi.']);
+                exit;
+            }
+
+            if (empty($message)) {
+                echo json_encode(['success' => false, 'message' => 'Isi pesan pengumuman wajib diisi.']);
+                exit;
+            }
+
+            $allowedTypes = ['info', 'warning', 'urgent', 'maintenance'];
+            if (!in_array($type, $allowedTypes, true)) {
+                $type = 'info';
+            }
+
+            $allowedRoles = ['all', 'superadmin', 'admin', 'user'];
+            if (!in_array($targetRole, $allowedRoles, true)) {
+                $targetRole = 'all';
+            }
+
+            // Simpan broadcast
+            $stmtInsert = $pdo->prepare("
+                INSERT INTO broadcast_notifications (sender_id, title, message, type, target_role, action_url, is_active, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, 1, CURRENT_TIMESTAMP)
+            ");
+            $stmtInsert->execute([
+                $userId,
+                $title,
+                $message,
+                $type,
+                $targetRole,
+                !empty($actionUrl) ? $actionUrl : null
+            ]);
+            $broadcastId = (int)$pdo->lastInsertId();
+
+            // Otomatis tandai dibaca & dismissed untuk si pengirim superadmin
+            try {
+                if ($driver === 'sqlite') {
+                    $stmtRead = $pdo->prepare("
+                        INSERT INTO broadcast_user_reads (broadcast_id, user_id, read_at, dismissed_at)
+                        VALUES (?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                        ON CONFLICT(user_id, broadcast_id) DO UPDATE SET read_at = CURRENT_TIMESTAMP, dismissed_at = CURRENT_TIMESTAMP
+                    ");
+                } else {
+                    $stmtRead = $pdo->prepare("
+                        INSERT INTO broadcast_user_reads (broadcast_id, user_id, read_at, dismissed_at)
+                        VALUES (?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                        ON DUPLICATE KEY UPDATE read_at = CURRENT_TIMESTAMP, dismissed_at = CURRENT_TIMESTAMP
+                    ");
+                }
+                $stmtRead->execute([$broadcastId, $userId]);
+            } catch (Exception $eRead) {}
+
+            // Catat audit log
+            if (function_exists('log_audit_action')) {
+                log_audit_action(
+                    'broadcast_notification_created',
+                    'broadcast_notifications',
+                    $broadcastId,
+                    "Kirim push notifikasi: '{$title}' (Tipe: {$type}, Target: {$targetRole})"
+                );
+            }
+
+            // Kirim notifikasi Discord bila webhook dikonfigurasi
+            if (function_exists('notify_discord_broadcast')) {
+                try {
+                    $senderName = $currentUser['full_name'] ?: ($currentUser['username'] ?: 'Super Admin');
+                    notify_discord_broadcast($title, $message, $type, $senderName, $targetRole);
+                } catch (Throwable $eDisc) {
+                    error_log('Discord broadcast notification error: ' . $eDisc->getMessage());
+                }
+            }
+
+            echo json_encode([
+                'success' => true,
+                'message' => 'Push notifikasi sistem berhasil disiarkan ke seluruh akun!',
+                'broadcast_id' => $broadcastId
+            ]);
+            break;
+
+        case 'dismiss':
+            $broadcastId = (int)($_POST['broadcast_id'] ?? 0);
+            if ($broadcastId <= 0) {
+                echo json_encode(['success' => false, 'message' => 'ID Notifikasi tidak valid.']);
+                exit;
+            }
+
+            if ($driver === 'sqlite') {
+                $stmt = $pdo->prepare("
+                    INSERT INTO broadcast_user_reads (broadcast_id, user_id, read_at, dismissed_at)
+                    VALUES (?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                    ON CONFLICT(user_id, broadcast_id) DO UPDATE SET dismissed_at = CURRENT_TIMESTAMP, read_at = CURRENT_TIMESTAMP
+                ");
+            } else {
+                $stmt = $pdo->prepare("
+                    INSERT INTO broadcast_user_reads (broadcast_id, user_id, read_at, dismissed_at)
+                    VALUES (?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                    ON DUPLICATE KEY UPDATE dismissed_at = CURRENT_TIMESTAMP, read_at = CURRENT_TIMESTAMP
+                ");
+            }
+            $stmt->execute([$broadcastId, $userId]);
+
+            echo json_encode(['success' => true]);
+            break;
+
+        case 'mark_read':
+            $broadcastId = (int)($_POST['broadcast_id'] ?? 0);
+            if ($broadcastId <= 0) {
+                echo json_encode(['success' => false, 'message' => 'ID Notifikasi tidak valid.']);
+                exit;
+            }
+
+            if ($driver === 'sqlite') {
+                $stmt = $pdo->prepare("
+                    INSERT INTO broadcast_user_reads (broadcast_id, user_id, read_at)
+                    VALUES (?, ?, CURRENT_TIMESTAMP)
+                    ON CONFLICT(user_id, broadcast_id) DO UPDATE SET read_at = CURRENT_TIMESTAMP
+                ");
+            } else {
+                $stmt = $pdo->prepare("
+                    INSERT INTO broadcast_user_reads (broadcast_id, user_id, read_at)
+                    VALUES (?, ?, CURRENT_TIMESTAMP)
+                    ON DUPLICATE KEY UPDATE read_at = CURRENT_TIMESTAMP
+                ");
+            }
+            $stmt->execute([$broadcastId, $userId]);
+
+            echo json_encode(['success' => true]);
+            break;
+
+        case 'mark_all_read':
+            // Ambil semua ID aktif yang ditargetkan untuk user ini
+            $stmtGet = $pdo->prepare("
+                SELECT id FROM broadcast_notifications 
+                WHERE is_active = 1 AND (target_role = 'all' OR target_role = ?)
+            ");
+            $stmtGet->execute([$userRole]);
+            $activeIds = $stmtGet->fetchAll(PDO::FETCH_COLUMN);
+
+            foreach ($activeIds as $bId) {
+                try {
+                    if ($driver === 'sqlite') {
+                        $stmt = $pdo->prepare("
+                            INSERT INTO broadcast_user_reads (broadcast_id, user_id, read_at)
+                            VALUES (?, ?, CURRENT_TIMESTAMP)
+                            ON CONFLICT(user_id, broadcast_id) DO UPDATE SET read_at = CURRENT_TIMESTAMP
+                        ");
+                    } else {
+                        $stmt = $pdo->prepare("
+                            INSERT INTO broadcast_user_reads (broadcast_id, user_id, read_at)
+                            VALUES (?, ?, CURRENT_TIMESTAMP)
+                            ON DUPLICATE KEY UPDATE read_at = CURRENT_TIMESTAMP
+                        ");
+                    }
+                    $stmt->execute([(int)$bId, $userId]);
+                } catch (Exception $e) {}
+            }
+
+            echo json_encode(['success' => true, 'message' => 'Semua notifikasi telah ditandai dibaca.']);
+            break;
+
+        case 'delete':
+            // HANYA SUPER ADMIN YANG BERHAK MENGHAPUS / MENONAKTIFKAN PENGUMUMAN
+            if (!$isSuperAdmin) {
+                http_response_code(403);
+                echo json_encode(['success' => false, 'message' => 'Akses ditolak: Hanya Super Admin yang berhak menghapus pengumuman.']);
+                exit;
+            }
+
+            $broadcastId = (int)($_POST['broadcast_id'] ?? 0);
+            if ($broadcastId <= 0) {
+                echo json_encode(['success' => false, 'message' => 'ID Pengumuman tidak valid.']);
+                exit;
+            }
+
+            $stmtDel = $pdo->prepare("UPDATE broadcast_notifications SET is_active = 0 WHERE id = ?");
+            $stmtDel->execute([$broadcastId]);
+
+            if (function_exists('log_audit_action')) {
+                log_audit_action(
+                    'broadcast_notification_deleted',
+                    'broadcast_notifications',
+                    $broadcastId,
+                    "Menonaktifkan pengumuman ID #{$broadcastId}"
+                );
+            }
+
+            echo json_encode(['success' => true, 'message' => 'Pengumuman berhasil dinonaktifkan.']);
+            break;
+
+        default:
+            http_response_code(400);
+            echo json_encode(['success' => false, 'message' => 'Aksi tidak dikenal.']);
+            break;
+    }
+} catch (Throwable $e) {
+    http_response_code(500);
+    echo json_encode([
+        'success' => false,
+        'message' => 'Terjadi kesalahan sistem saat memproses notifikasi: ' . $e->getMessage()
+    ]);
+}
