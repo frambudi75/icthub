@@ -5070,7 +5070,39 @@ body {
    SYSTEM BROADCAST & PUSH NOTIFICATIONS
    ========================================================================== */
 
-/* 1. Topbar Bell Trigger & Badge */
+/* 1. Topbar Action Toolbar & Buttons */
+.topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.topbar-install-btn {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  background: var(--bg-alt);
+  color: var(--primary);
+  border: 1px solid var(--border);
+  font-size: 0.76rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  white-space: nowrap;
+}
+
+.topbar-install-btn:hover {
+  background: var(--primary-subtle);
+  color: var(--primary-hover);
+  border-color: var(--primary-border);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 128, 128, 0.15);
+}
+
 .topbar-notif-wrapper {
   position: relative;
   display: inline-flex;
@@ -5079,8 +5111,8 @@ body {
 
 .topbar-notif-btn {
   position: relative;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   background: var(--bg-alt);
   border: 1px solid var(--border);
@@ -5089,8 +5121,9 @@ body {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   padding: 0;
+  flex-shrink: 0;
 }
 
 .topbar-notif-btn:hover {
@@ -5098,6 +5131,79 @@ body {
   color: var(--primary);
   border-color: var(--primary-border);
   transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 128, 128, 0.15);
+}
+
+.topbar-user-badge {
+  height: 36px;
+  padding: 0 12px 0 4px;
+  border-radius: 9999px;
+  background: var(--bg-alt);
+  border: 1px solid var(--border);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-main);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  white-space: nowrap;
+}
+
+.topbar-user-badge:hover {
+  background: var(--primary-subtle);
+  color: var(--primary);
+  border-color: var(--primary-border);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 128, 128, 0.12);
+}
+
+.topbar-user-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #008080 0%, #0d9488 100%);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 800;
+  box-shadow: 0 2px 6px rgba(0, 128, 128, 0.25);
+  flex-shrink: 0;
+}
+
+.topbar-logout-btn {
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 9999px;
+  background: var(--bg-alt);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  white-space: nowrap;
+}
+
+.topbar-logout-btn:hover {
+  background: #fee2e2;
+  color: #dc2626;
+  border-color: #fecaca;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.15);
+}
+
+[data-theme="dark"] .topbar-logout-btn:hover {
+  background: rgba(220, 38, 38, 0.2);
+  color: #f87171;
+  border-color: rgba(220, 38, 38, 0.35);
 }
 
 .topbar-notif-badge {

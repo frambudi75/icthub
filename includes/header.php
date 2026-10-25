@@ -367,16 +367,16 @@ $sysAppLogo = get_system_setting('app_logo_path', 'assets/img/logo_ias.png?v=3')
         </button>
         <span class="topbar-page-title"><?= htmlspecialchars($page_title) ?></span>
       </div>
-      <div class="topbar-right" style="margin-left: auto; display: flex; align-items: center; gap: 8px;">
-        <button type="button" class="btn btn-sm" id="btn_topbar_install_pwa" onclick="triggerPwaInstall()" style="background: rgba(0, 128, 128, 0.1); color: var(--primary); border: 1px solid var(--primary); font-size: 0.74rem; font-weight: 700; border-radius: 20px; padding: 0.25rem 0.75rem; display: inline-flex; align-items: center; gap: 5px; cursor: pointer;" title="Pasang aplikasi ke layar utama / desktop">
-          <?= app_icon('smartphone', 14) ?>
+      <div class="topbar-right">
+        <button type="button" class="topbar-install-btn" id="btn_topbar_install_pwa" onclick="triggerPwaInstall()" title="Pasang aplikasi ke layar utama / desktop">
+          <?= app_icon('smartphone', 15) ?>
           <span>Pasang App</span>
         </button>
 
         <!-- Notification Bell & Dropdown -->
         <div class="topbar-notif-wrapper">
           <button type="button" class="topbar-notif-btn" id="btn_topbar_notif_bell" aria-label="Notifikasi & Pengumuman Sistem" title="Pengumuman & Notifikasi Sistem">
-            <?= app_icon('bell', 16) ?>
+            <?= app_icon('bell', 17) ?>
             <span class="topbar-notif-badge" id="topbar_notif_badge" style="display: none;">0</span>
           </button>
           
@@ -410,16 +410,17 @@ $sysAppLogo = get_system_setting('app_logo_path', 'assets/img/logo_ias.png?v=3')
           </div>
         </div>
 
-        <a href="<?= get_app_base_url() ?>profile" class="topbar-user-badge" title="Profil Saya (<?= htmlspecialchars($currentUser['full_name'] ?? $currentUser['username'] ?? 'User') ?>)" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px; padding: 0.22rem 0.6rem; border-radius: 20px; background: var(--bg-alt); border: 1px solid var(--border); font-size: 0.75rem; font-weight: 600; color: var(--text-main);">
-          <span style="width: 22px; height: 22px; border-radius: 50%; background: var(--primary); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 0.68rem; font-weight: 700;">
+        <a href="<?= get_app_base_url() ?>profile" class="topbar-user-badge" title="Profil Saya (<?= htmlspecialchars($currentUser['full_name'] ?? $currentUser['username'] ?? 'User') ?>)">
+          <span class="topbar-user-avatar">
             <?= strtoupper(substr($currentUser['username'] ?? 'U', 0, 2)) ?>
           </span>
-          <span class="topbar-user-name" style="max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+          <span class="topbar-user-name" style="max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
             <?= htmlspecialchars($currentUser['username'] ?? 'User') ?>
           </span>
         </a>
-        <a href="<?= get_app_base_url() ?>logout" class="btn btn-sm" id="btn_topbar_logout" title="Keluar dari sistem" style="background: var(--status-nok-bg); color: var(--status-nok); border: 1px solid var(--status-nok-border); font-size: 0.74rem; font-weight: 700; border-radius: 20px; padding: 0.25rem 0.65rem; display: inline-flex; align-items: center; gap: 5px; text-decoration: none; cursor: pointer;">
-          <?= app_icon('log-out', 13) ?>
+
+        <a href="<?= get_app_base_url() ?>logout" class="topbar-logout-btn" id="btn_topbar_logout" title="Keluar dari sistem">
+          <?= app_icon('log-out', 14) ?>
           <span class="topbar-logout-text">Keluar</span>
         </a>
       </div>
