@@ -465,6 +465,232 @@ $page_title = 'Penilaian Kinerja & KPI Tahunan - ' . $filterYear;
 include __DIR__ . '/includes/header.php';
 ?>
 
+<style>
+  /* Modern KPI Styles */
+  .kpi-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+  }
+  .kpi-card-header {
+    background: var(--bg-alt);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.9rem 1.25rem;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .kpi-table-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 128, 128, 0.38) transparent;
+  }
+  .kpi-table-wrapper::-webkit-scrollbar {
+    height: 6px;
+  }
+  .kpi-table-wrapper::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .kpi-table-wrapper::-webkit-scrollbar-thumb {
+    background: rgba(0, 128, 128, 0.32);
+    border-radius: 999px;
+  }
+  .kpi-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+    text-align: left;
+    min-width: 980px;
+  }
+  .kpi-table th {
+    background: var(--bg-alt);
+    color: var(--text-subtle);
+    font-weight: 700;
+    font-size: 0.73rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.85rem 0.9rem;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+  .kpi-table td {
+    padding: 0.85rem 0.9rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-main);
+    vertical-align: middle;
+  }
+  .kpi-table tr:last-child td {
+    border-bottom: none;
+  }
+  .kpi-table tr:hover td {
+    background: rgba(0, 128, 128, 0.035);
+  }
+
+  /* Rank Badges */
+  .kpi-rank-podium {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    font-weight: 800;
+    font-size: 0.82rem;
+    line-height: 1;
+  }
+  .kpi-rank-1 {
+    background: linear-gradient(135deg, #fef3c7, #fde68a);
+    color: #92400e;
+    border: 1px solid #fcd34d;
+    box-shadow: 0 1px 3px rgba(245, 158, 11, 0.25);
+  }
+  .kpi-rank-2 {
+    background: linear-gradient(135deg, #f1f5f9, #e2e8f0);
+    color: #334155;
+    border: 1px solid #cbd5e1;
+  }
+  .kpi-rank-3 {
+    background: linear-gradient(135deg, #ffedd5, #fed7aa);
+    color: #9a3412;
+    border: 1px solid #fdba74;
+  }
+  .kpi-rank-normal {
+    font-weight: 700;
+    color: var(--text-subtle);
+    font-size: 0.85rem;
+  }
+
+  /* Personel & Avatar Monogram */
+  .kpi-user-cell {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 200px;
+    max-width: 240px;
+  }
+  .kpi-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 0.78rem;
+    flex-shrink: 0;
+  }
+  .kpi-user-info {
+    min-width: 0;
+    flex: 1;
+  }
+  .kpi-user-name {
+    font-weight: 700;
+    color: var(--text-main);
+    font-size: 0.85rem;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .kpi-user-meta {
+    font-size: 0.72rem;
+    color: var(--text-subtle);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 2px;
+    white-space: nowrap;
+  }
+
+  /* Score Display */
+  .kpi-score-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.25;
+  }
+  .kpi-score-val {
+    font-weight: 800;
+    font-size: 0.92rem;
+    letter-spacing: -0.01em;
+  }
+  .kpi-score-max {
+    font-size: 0.68rem;
+    color: var(--text-subtle);
+    font-weight: 600;
+  }
+
+  /* Grade & Status Badges */
+  .kpi-grade-badge {
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-weight: 800;
+    font-size: 0.78rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    letter-spacing: 0.02em;
+  }
+  .kpi-status-badge {
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  /* Action Buttons */
+  .kpi-actions-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    justify-content: flex-end;
+  }
+  .kpi-btn-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    min-height: 32px;
+    padding: 0 9px;
+    border-radius: 6px;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+  }
+  .kpi-btn-action:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+  }
+  .kpi-btn-icon {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+  }
+  .kpi-btn-icon:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+  }
+</style>
+
 <div class="container py-4" style="max-width: 1200px;">
 
   <!-- Feedback Alert Banner -->
@@ -510,7 +736,8 @@ include __DIR__ . '/includes/header.php';
       <?php if ($isAdmin): ?>
         <!-- Tombol Cetak Rekap A4 Tim -->
         <a href="print_kpi?year=<?= $filterYear ?>" target="_blank" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; min-height: 38px; font-size: 0.82rem;" title="Buka lembar cetak A4 rekapitulasi KPI tahunan seluruh tim">
-          🖨️ Cetak Rekap Tim (A4)
+          <?= app_icon('printer', 14) ?>
+          <span>Cetak Rekap Tim (A4)</span>
         </a>
 
         <!-- Tombol Kirim Semua -->
@@ -660,40 +887,50 @@ include __DIR__ . '/includes/header.php';
   <!-- TAMPILAN KHUSUS ADMIN & SUPERADMIN: LEADERBOARD & REVIEW -->
   <!-- ======================================================== -->
   <?php if ($isAdmin): ?>
-    <div class="card" style="border: 1px solid #cbd5e1; background: #ffffff;">
-      <div class="card-header" style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; padding: 0.85rem 1.25rem;">
+    <div class="kpi-card">
+      <div class="kpi-card-header">
         <div>
-          <h2 style="font-size: 1rem; font-weight: 800; color: var(--text-main); margin: 0;">
-            Papan Peringkat Kinerja Tahunan &bull; Tahun <?= $filterYear ?>
+          <h2 style="font-size: 1rem; font-weight: 800; color: var(--text-main); margin: 0; display: flex; align-items: center; gap: 7px;">
+            <span style="color: var(--primary); display: inline-flex;"><?= app_icon('award', 18) ?></span>
+            <span>Papan Peringkat Kinerja Tahunan &bull; Tahun <?= $filterYear ?></span>
           </h2>
           <div style="font-size: 0.75rem; color: var(--text-subtle); margin-top: 2px;">
-            Klik tombol "Nilai / Edit" untuk mengisi atau mengoreksi nilai indikator secara manual.
+            Klik tombol "Nilai / Koreksi" untuk mengisi atau mengoreksi nilai indikator secara manual.
           </div>
         </div>
         <div>
-          <a href="print_kpi?year=<?= $filterYear ?>" target="_blank" class="btn btn-sm btn-secondary" style="font-size: 0.78rem; font-weight: 700;">
-            🖨️ Cetak Lembar Rekap A4
+          <a href="print_kpi?year=<?= $filterYear ?>" target="_blank" class="btn btn-sm btn-secondary" style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 700; min-height: 34px;">
+            <?= app_icon('printer', 14) ?>
+            <span>Cetak Rekap A4</span>
           </a>
         </div>
       </div>
 
-      <div class="table-responsive">
-        <table class="table" style="width: 100%; border-collapse: collapse; margin-bottom: 0;">
+      <div class="kpi-table-wrapper">
+        <table class="kpi-table">
           <thead>
-            <tr style="background: #f1f5f9; border-bottom: 2px solid #cbd5e1; font-size: 0.75rem; text-transform: uppercase;">
-              <th style="padding: 10px 12px; text-align: center; width: 55px;">Peringkat</th>
-              <th style="padding: 10px 12px;">Personel / Teknisi</th>
-              <th style="padding: 10px 12px; text-align: center; width: 110px;">Metrik Sistem (60%)</th>
-              <th style="padding: 10px 12px; text-align: center; width: 120px;">Penilaian Atasan (40%)</th>
-              <th style="padding: 10px 12px; text-align: center; width: 95px;">Total Skor</th>
-              <th style="padding: 10px 12px; text-align: center; width: 90px;">Predikat</th>
-              <th style="padding: 10px 12px; text-align: center; width: 110px;">Status Rapor</th>
-              <th style="padding: 10px 12px; text-align: right; width: 230px;">Aksi</th>
+            <tr>
+              <th style="width: 60px; text-align: center;">Peringkat</th>
+              <th style="width: 220px; min-width: 200px;">Personel / Teknisi</th>
+              <th style="width: 105px; text-align: center;">Metrik Sistem (60%)</th>
+              <th style="width: 110px; text-align: center;">Penilaian Atasan (40%)</th>
+              <th style="width: 95px; text-align: center;">Total Skor</th>
+              <th style="width: 120px; text-align: center;">Predikat</th>
+              <th style="width: 125px; text-align: center;">Status Rapor</th>
+              <th style="width: 215px; text-align: right;">Aksi</th>
             </tr>
           </thead>
           <tbody>
             <?php 
             $rank = 1;
+            $avatarPalettes = [
+              ['bg' => 'rgba(14, 165, 233, 0.12)', 'color' => '#0284c7', 'border' => 'rgba(14, 165, 233, 0.25)'],
+              ['bg' => 'rgba(16, 185, 129, 0.12)', 'color' => '#059669', 'border' => 'rgba(16, 185, 129, 0.25)'],
+              ['bg' => 'rgba(99, 102, 241, 0.12)', 'color' => '#6366f1', 'border' => 'rgba(99, 102, 241, 0.25)'],
+              ['bg' => 'rgba(245, 158, 11, 0.12)', 'color' => '#d97706', 'border' => 'rgba(245, 158, 11, 0.25)'],
+              ['bg' => 'rgba(236, 72, 153, 0.12)', 'color' => '#db2777', 'border' => 'rgba(236, 72, 153, 0.25)'],
+            ];
+
             foreach ($kpiList as $item): 
               $u = $item['user'];
               $sys = $item['system'];
@@ -703,56 +940,101 @@ include __DIR__ . '/includes/header.php';
               $stat = $item['status'];
               $isPub = ($stat === 'published');
 
+              // Initials Monogram
+              $initials = '';
+              $words = preg_split('/\s+/', trim($u['full_name'] ?: $u['username']));
+              foreach ($words as $w) {
+                if ($w !== '') $initials .= mb_strtoupper(mb_substr($w, 0, 1));
+                if (mb_strlen($initials) >= 2) break;
+              }
+              if ($initials === '') $initials = 'U';
+
+              $pal = $avatarPalettes[((int)$u['id']) % count($avatarPalettes)];
+
+              // Role Label & Style
+              $roleLabel = ($u['role'] === 'superadmin' ? 'Super Admin' : ($u['role'] === 'admin' ? 'Admin' : 'Teknisi'));
+              $roleStyle = ($u['role'] === 'superadmin')
+                ? 'background: rgba(239, 68, 68, 0.1); color: #dc2626; border: 1px solid rgba(239, 68, 68, 0.25);'
+                : (($u['role'] === 'admin')
+                  ? 'background: rgba(14, 165, 233, 0.1); color: #0284c7; border: 1px solid rgba(14, 165, 233, 0.25);'
+                  : 'background: rgba(100, 116, 139, 0.1); color: #475569; border: 1px solid rgba(100, 116, 139, 0.25);');
+
+              // Grade styling
               $gradeColor = ($grd === 'A') ? '#059669' : (($grd === 'B') ? '#0284c7' : (($grd === 'C') ? '#d97706' : '#dc2626'));
               $gradeBg = ($grd === 'A') ? 'rgba(5, 150, 105, 0.12)' : (($grd === 'B') ? 'rgba(2, 132, 199, 0.12)' : (($grd === 'C') ? 'rgba(217, 119, 6, 0.12)' : 'rgba(220, 38, 38, 0.12)'));
+              $gradeBorder = ($grd === 'A') ? 'rgba(5, 150, 105, 0.28)' : (($grd === 'B') ? 'rgba(2, 132, 199, 0.28)' : (($grd === 'C') ? 'rgba(217, 119, 6, 0.28)' : 'rgba(220, 38, 38, 0.28)'));
             ?>
-              <tr style="border-bottom: 1px solid #e2e8f0; font-size: 0.82rem;">
-                <td style="padding: 10px 12px; text-align: center; font-weight: 800; color: var(--text-subtle);">
+              <tr>
+                <td style="text-align: center;">
                   <?php if ($rank === 1): ?>
-                    <span style="color: #d97706;" title="Peringkat 1"><?= app_icon('star', 16) ?> 1</span>
+                    <span class="kpi-rank-podium kpi-rank-1" title="Peringkat 1">1</span>
+                  <?php elseif ($rank === 2): ?>
+                    <span class="kpi-rank-podium kpi-rank-2" title="Peringkat 2">2</span>
+                  <?php elseif ($rank === 3): ?>
+                    <span class="kpi-rank-podium kpi-rank-3" title="Peringkat 3">3</span>
                   <?php else: ?>
-                    <?= $rank ?>
+                    <span class="kpi-rank-normal"><?= $rank ?></span>
                   <?php endif; ?>
                 </td>
-                <td style="padding: 10px 12px;">
-                  <strong style="color: var(--text-main);"><?= htmlspecialchars($u['full_name'] ?: $u['username']) ?></strong>
-                  <div style="font-size: 0.72rem; color: var(--text-subtle);">
-                    @<?= htmlspecialchars($u['username']) ?> &bull; <span style="text-transform: uppercase;"><?= ($u['role'] === 'superadmin' ? 'Super Admin' : ($u['role'] === 'admin' ? 'Admin' : 'Teknisi')) ?></span>
+                <td>
+                  <div class="kpi-user-cell">
+                    <div class="kpi-avatar" style="background: <?= $pal['bg'] ?>; color: <?= $pal['color'] ?>; border: 1px solid <?= $pal['border'] ?>;">
+                      <?= $initials ?>
+                    </div>
+                    <div class="kpi-user-info">
+                      <div class="kpi-user-name" title="<?= htmlspecialchars($u['full_name'] ?: $u['username']) ?>">
+                        <?= htmlspecialchars($u['full_name'] ?: $u['username']) ?>
+                      </div>
+                      <div class="kpi-user-meta">
+                        <span>@<?= htmlspecialchars($u['username']) ?></span>
+                        <span>&bull;</span>
+                        <span style="font-size: 0.65rem; font-weight: 700; padding: 1px 5px; border-radius: 4px; text-transform: uppercase; <?= $roleStyle ?>">
+                          <?= $roleLabel ?>
+                        </span>
+                      </div>
+                    </div>
                   </div>
                 </td>
-                <td style="padding: 10px 12px; text-align: center;">
-                  <span style="font-weight: 700; color: #008080;"><?= $sys['system_score'] ?></span>
-                  <div style="font-size: 0.68rem; color: var(--text-subtle);">/ 60.0</div>
+                <td style="text-align: center;">
+                  <div class="kpi-score-box">
+                    <span class="kpi-score-val" style="color: #008080;"><?= $sys['system_score'] ?></span>
+                    <span class="kpi-score-max">/ 60.0</span>
+                  </div>
                 </td>
-                <td style="padding: 10px 12px; text-align: center;">
-                  <span style="font-weight: 700; color: #6366f1;"><?= $rev['total'] ?></span>
-                  <div style="font-size: 0.68rem; color: var(--text-subtle);">/ 40.0</div>
+                <td style="text-align: center;">
+                  <div class="kpi-score-box">
+                    <span class="kpi-score-val" style="color: #6366f1;"><?= $rev['total'] ?></span>
+                    <span class="kpi-score-max">/ 40.0</span>
+                  </div>
                 </td>
-                <td style="padding: 10px 12px; text-align: center;">
-                  <strong style="font-size: 0.95rem; color: var(--text-main);"><?= $tot ?></strong>
-                  <div style="font-size: 0.68rem; color: var(--text-subtle);">/ 100</div>
+                <td style="text-align: center;">
+                  <div class="kpi-score-box">
+                    <strong class="kpi-score-val" style="color: var(--text-main); font-size: 1rem;"><?= $tot ?></strong>
+                    <span class="kpi-score-max">/ 100</span>
+                  </div>
                 </td>
-                <td style="padding: 10px 12px; text-align: center;">
-                  <span style="background: <?= $gradeBg ?>; color: <?= $gradeColor ?>; padding: 3px 8px; border-radius: 4px; font-weight: 800; font-size: 0.78rem;">
+                <td style="text-align: center;">
+                  <span class="kpi-grade-badge" style="background: <?= $gradeBg ?>; color: <?= $gradeColor ?>; border: 1px solid <?= $gradeBorder ?>;">
                     Predikat <?= $grd ?>
                   </span>
                 </td>
-                <td style="padding: 10px 12px; text-align: center;">
+                <td style="text-align: center;">
                   <?php if ($isPub): ?>
-                    <span style="background: rgba(16, 185, 129, 0.15); color: #059669; border: 1px solid rgba(16, 185, 129, 0.3); padding: 3px 8px; border-radius: 9999px; font-size: 0.72rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
-                      <?= app_icon('check-circle', 11) ?> Terkirim
+                    <span class="kpi-status-badge" style="background: rgba(16, 185, 129, 0.12); color: #059669; border: 1px solid rgba(16, 185, 129, 0.28);">
+                      <?= app_icon('check-circle', 11) ?> <span>Terkirim</span>
                     </span>
                   <?php else: ?>
-                    <span style="background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; padding: 3px 8px; border-radius: 9999px; font-size: 0.72rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
-                      <?= app_icon('lock', 11) ?> Draf Internal
+                    <span class="kpi-status-badge" style="background: rgba(100, 116, 139, 0.1); color: #64748b; border: 1px solid rgba(100, 116, 139, 0.25);">
+                      <?= app_icon('lock', 11) ?> <span>Draf Internal</span>
                     </span>
                   <?php endif; ?>
                 </td>
-                <td style="padding: 10px 12px; text-align: right;">
-                  <div style="display: inline-flex; align-items: center; gap: 4px;">
+                <td style="text-align: right;">
+                  <div class="kpi-actions-group">
                     <!-- Tombol Nilai / Manual Override -->
-                    <button type="button" class="btn btn-sm btn-secondary" onclick='openReviewModal(<?= json_encode($item) ?>)' style="padding: 0.25rem 0.55rem; font-size: 0.74rem; font-weight: 700;" title="Input / koreksi nilai indikator manual">
-                      <?= app_icon('edit', 12) ?> Nilai / Koreksi
+                    <button type="button" class="btn btn-sm btn-secondary kpi-btn-action" onclick='openReviewModal(<?= json_encode($item) ?>)' title="Input atau koreksi nilai indikator manual">
+                      <?= app_icon('edit', 12) ?>
+                      <span>Nilai / Koreksi</span>
                     </button>
 
                     <!-- Tombol Toggle Publish / Tarik -->
@@ -761,19 +1043,21 @@ include __DIR__ . '/includes/header.php';
                       <input type="hidden" name="user_id" value="<?= (int)$u['id'] ?>">
                       <input type="hidden" name="new_status" value="<?= $isPub ? 'draft' : 'published' ?>">
                       <?php if ($isPub): ?>
-                        <button type="submit" class="btn btn-sm" style="background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; padding: 0.25rem 0.55rem; font-size: 0.74rem; font-weight: 700;" title="Tarik kembali rapor dari teknisi">
-                          <?= app_icon('lock', 12) ?> Tarik
+                        <button type="submit" class="btn btn-sm kpi-btn-action" style="background: #fef2f2; color: #dc2626; border: 1px solid #fecaca;" title="Tarik kembali rapor dari teknisi">
+                          <?= app_icon('lock', 12) ?>
+                          <span>Tarik</span>
                         </button>
                       <?php else: ?>
-                        <button type="submit" class="btn btn-sm" style="background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; padding: 0.25rem 0.55rem; font-size: 0.74rem; font-weight: 700;" title="Kirim rapor ini agar bisa dibaca oleh teknisi">
-                          <?= app_icon('send', 12) ?> Kirim
+                        <button type="submit" class="btn btn-sm kpi-btn-action" style="background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0;" title="Kirim rapor ini agar bisa dibaca oleh teknisi">
+                          <?= app_icon('send', 12) ?>
+                          <span>Kirim</span>
                         </button>
                       <?php endif; ?>
                     </form>
 
                     <!-- Tombol Cetak Slip Rapor Individu -->
-                    <a href="print_kpi?year=<?= $filterYear ?>&user_id=<?= (int)$u['id'] ?>" target="_blank" class="btn btn-sm btn-secondary" style="padding: 0.25rem 0.55rem; font-size: 0.74rem;" title="Cetak slip rapor A4 individu">
-                      🖨️
+                    <a href="print_kpi?year=<?= $filterYear ?>&user_id=<?= (int)$u['id'] ?>" target="_blank" class="btn btn-sm btn-secondary kpi-btn-icon" title="Cetak slip rapor A4 individu">
+                      <?= app_icon('printer', 13) ?>
                     </a>
                   </div>
                 </td>
@@ -944,7 +1228,8 @@ include __DIR__ . '/includes/header.php';
         <!-- Tombol Cetak Rapor Resmi A4 -->
         <div style="text-align: right;">
           <a href="print_kpi?year=<?= $filterYear ?>&user_id=<?= (int)$currentUser['id'] ?>" target="_blank" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700;">
-            🖨️ Cetak Lembar Rapor Resmi (A4)
+            <?= app_icon('printer', 14) ?>
+            <span>Cetak Lembar Rapor Resmi (A4)</span>
           </a>
         </div>
 
@@ -1102,9 +1387,12 @@ include __DIR__ . '/includes/header.php';
         <!-- Opsi Kirim ke Teknisi -->
         <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 6px; padding: 0.65rem 0.85rem; display: flex; align-items: center; gap: 8px;">
           <input type="checkbox" name="send_to_user" id="checkSendUser" value="1" style="width: 17px; height: 17px; cursor: pointer;">
-          <label for="checkSendUser" style="margin: 0; font-size: 0.8rem; font-weight: 700; color: #065f46; cursor: pointer;">
-            🚀 Langsung Kirim Rapor ke Akun Teknisi Ini
-            <div style="font-size: 0.7rem; font-weight: 400; color: #047857;">Jika tidak dicentang, hasil evaluasi hanya disimpan sebagai Draf internal.</div>
+          <label for="checkSendUser" style="margin: 0; font-size: 0.8rem; font-weight: 700; color: #065f46; cursor: pointer; display: flex; flex-direction: column; gap: 2px;">
+            <span style="display: inline-flex; align-items: center; gap: 6px;">
+              <?= app_icon('send', 13) ?>
+              <span>Langsung Kirim Rapor ke Akun Teknisi Ini</span>
+            </span>
+            <span style="font-size: 0.7rem; font-weight: 400; color: #047857;">Jika tidak dicentang, hasil evaluasi hanya disimpan sebagai Draf internal.</span>
           </label>
         </div>
 
@@ -1112,7 +1400,10 @@ include __DIR__ . '/includes/header.php';
 
       <div class="card-header" style="display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid var(--border); padding: 0.85rem 1.25rem;">
         <button type="button" class="btn btn-secondary" onclick="closeReviewModal()" style="font-weight: 700; font-size: 0.82rem;">Batal</button>
-        <button type="submit" class="btn btn-primary" style="font-weight: 800; font-size: 0.82rem;">💾 Simpan Penilaian KPI</button>
+        <button type="submit" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 800; font-size: 0.82rem;">
+          <?= app_icon('save', 14) ?>
+          <span>Simpan Penilaian KPI</span>
+        </button>
       </div>
     </form>
   </div>
