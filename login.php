@@ -573,6 +573,79 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       transform: scale(0.95);
     }
 
+    .input-clear-btn {
+      position: absolute;
+      right: 8px;
+      background: none;
+      border: none;
+      color: var(--text-subtle);
+      cursor: pointer;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      min-width: 32px;
+      min-height: 32px;
+      transition: color 0.15s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+
+    .input-clear-btn:hover {
+      color: var(--text-main);
+      background: var(--bg-alt);
+    }
+
+    .caps-lock-alert {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.775rem;
+      font-weight: 600;
+      color: #d97706;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      border-radius: 6px;
+      padding: 4px 10px;
+      margin-top: 6px;
+      animation: authCardIn 0.2s ease both;
+    }
+
+    [data-theme="dark"] .caps-lock-alert {
+      color: #fbbf24;
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+
+    .form-options-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.25rem;
+    }
+
+    .remember-checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.825rem;
+      color: var(--text-subtle);
+      cursor: pointer;
+      user-select: none;
+      transition: color 0.15s ease;
+    }
+
+    .remember-checkbox-label:hover {
+      color: var(--text-main);
+    }
+
+    .custom-checkbox {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary, #008080);
+      cursor: pointer;
+      border-radius: 4px;
+    }
+
     /* Submit Button with Loading State */
     .btn-login-submit {
       position: relative;
@@ -994,11 +1067,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <circle cx="12" cy="7" r="4"></circle>
               </svg>
             </span>
-            <input type="text" id="username" name="username" class="input-with-icon" placeholder="Masukkan username Anda..." required autofocus value="<?= htmlspecialchars($_POST['username'] ?? '') ?>">
+            <input type="text" id="username" name="username" class="input-with-icon" placeholder="Masukkan username Anda..." required autofocus value="<?= htmlspecialchars($_POST['username'] ?? '') ?>" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" style="padding-right: 44px;">
+            <button type="button" class="input-clear-btn" id="btn_clear_username" title="Bersihkan input" aria-label="Bersihkan Username" style="display: none;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
           </div>
         </div>
 
-        <div class="form-group" style="margin-bottom: 1.5rem;">
+        <div class="form-group" style="margin-bottom: 1.15rem;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
             <label class="form-label" for="password" style="font-weight: 600; font-size: 0.875rem; margin-bottom: 0;">Password</label>
           </div>
@@ -1009,7 +1088,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
               </svg>
             </span>
-            <input type="password" id="password" name="password" class="input-with-icon" placeholder="Masukkan kata sandi..." required style="padding-right: 48px;">
+            <input type="password" id="password" name="password" class="input-with-icon" placeholder="Masukkan kata sandi..." required autocomplete="current-password" style="padding-right: 48px;">
             <button type="button" class="pwd-toggle-btn" id="btn_toggle_pwd" title="Lihat / Sembunyikan Password" aria-label="Toggle Password Visibility">
               <svg id="pwd_icon_show" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -1021,6 +1100,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
               </svg>
             </button>
           </div>
+          <div id="caps_lock_warning" class="caps-lock-alert" style="display: none;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 3l7 7h-4v7h-6v-7H5l7-7z"></path>
+            </svg>
+            <span>Caps Lock aktif</span>
+          </div>
+        </div>
+
+        <div class="form-options-row">
+          <label class="remember-checkbox-label" for="remember_username">
+            <input type="checkbox" id="remember_username" class="custom-checkbox">
+            <span>Ingat Username</span>
+          </label>
         </div>
 
         <button type="submit" id="btn_submit_login" class="btn-login-submit">
@@ -1097,11 +1189,74 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     });
   }
 
-  // Visual Submit Feedback Animation
+  // Clear Username Button Logic
+  const usernameInput = document.getElementById('username');
+  const btnClearUsername = document.getElementById('btn_clear_username');
+  function updateClearBtn() {
+    if (btnClearUsername && usernameInput) {
+      btnClearUsername.style.display = usernameInput.value.length > 0 ? 'flex' : 'none';
+    }
+  }
+  if (usernameInput && btnClearUsername) {
+    usernameInput.addEventListener('input', updateClearBtn);
+    usernameInput.addEventListener('focus', updateClearBtn);
+    btnClearUsername.addEventListener('click', function() {
+      usernameInput.value = '';
+      usernameInput.focus();
+      updateClearBtn();
+    });
+  }
+
+  // Caps Lock Warning Logic
+  const capsLockWarning = document.getElementById('caps_lock_warning');
+  if (pwdInput && capsLockWarning) {
+    function checkCapsLock(e) {
+      if (e.getModifierState && e.getModifierState('CapsLock')) {
+        capsLockWarning.style.display = 'inline-flex';
+      } else {
+        capsLockWarning.style.display = 'none';
+      }
+    }
+    pwdInput.addEventListener('keydown', checkCapsLock);
+    pwdInput.addEventListener('keyup', checkCapsLock);
+    pwdInput.addEventListener('blur', function() {
+      capsLockWarning.style.display = 'none';
+    });
+  }
+
+  // Remember Username Logic
+  const chkRemember = document.getElementById('remember_username');
+  const REMEMBER_KEY = 'icthub_remembered_username';
+  if (usernameInput && chkRemember) {
+    try {
+      const savedUser = localStorage.getItem(REMEMBER_KEY);
+      if (savedUser) {
+        if (!usernameInput.value) {
+          usernameInput.value = savedUser;
+          if (pwdInput) {
+            pwdInput.focus();
+          }
+        }
+        chkRemember.checked = true;
+        updateClearBtn();
+      }
+    } catch(e) {}
+  }
+
+  // Visual Submit Feedback Animation & Remember Username Save
   const loginForm = document.getElementById('login_form');
   const btnSubmit = document.getElementById('btn_submit_login');
   if (loginForm && btnSubmit) {
     loginForm.addEventListener('submit', function() {
+      if (chkRemember && usernameInput) {
+        try {
+          if (chkRemember.checked && usernameInput.value.trim().length > 0) {
+            localStorage.setItem(REMEMBER_KEY, usernameInput.value.trim());
+          } else {
+            localStorage.removeItem(REMEMBER_KEY);
+          }
+        } catch(e) {}
+      }
       btnSubmit.classList.add('is-submitting');
       btnSubmit.innerHTML = '<span class="login-spinner" aria-hidden="true"></span><span>Memverifikasi...</span>';
     });
