@@ -335,12 +335,12 @@ include __DIR__ . '/includes/header.php';
     gap: 1rem;
     margin-bottom: 1.5rem;
     border-bottom: 1px solid var(--border);
-    padding-bottom: 0.75rem;
+    padding-top: 0.85rem;
+    padding-bottom: 0.85rem;
     position: sticky;
     top: 60px;
     background: var(--bg-main);
     z-index: 100;
-    padding-top: 0.5rem;
   }
 
   .settings-tabs-list {
@@ -350,7 +350,7 @@ include __DIR__ . '/includes/header.php';
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
-    padding-bottom: 4px;
+    padding: 6px 4px;
     margin: 0;
     flex: 1;
   }
