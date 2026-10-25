@@ -169,25 +169,171 @@ foreach ($users as $u) {
 include __DIR__ . '/includes/header.php';
 ?>
 
+<style>
+  .user-table-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 0.825rem;
+    letter-spacing: 0.02em;
+    flex-shrink: 0;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+  }
+
+  .user-table-avatar.role-superadmin {
+    background: linear-gradient(135deg, #ede9fe 0%, #ddd6fe 100%);
+    color: #6d28d9;
+    border: 1px solid #c4b5fd;
+  }
+  [data-theme="dark"] .user-table-avatar.role-superadmin {
+    background: linear-gradient(135deg, rgba(109, 40, 217, 0.3) 0%, rgba(109, 40, 217, 0.15) 100%);
+    color: #c4b5fd;
+    border-color: rgba(109, 40, 217, 0.5);
+  }
+
+  .user-table-avatar.role-admin {
+    background: linear-gradient(135deg, rgba(20, 184, 166, 0.18) 0%, rgba(13, 148, 136, 0.12) 100%);
+    color: var(--primary);
+    border: 1px solid var(--primary-border);
+  }
+
+  .user-table-avatar.role-user {
+    background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+    color: #0284c7;
+    border: 1px solid #7dd3fc;
+  }
+  [data-theme="dark"] .user-table-avatar.role-user {
+    background: linear-gradient(135deg, rgba(2, 132, 199, 0.25) 0%, rgba(2, 132, 199, 0.12) 100%);
+    color: #7dd3fc;
+    border-color: rgba(2, 132, 199, 0.45);
+  }
+
+  .user-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+    letter-spacing: 0.01em;
+  }
+
+  .status-active {
+    background: var(--status-ok-bg);
+    color: var(--status-ok);
+    border: 1px solid var(--status-ok-border);
+  }
+
+  .status-inactive {
+    background: var(--status-nok-bg);
+    color: var(--status-nok);
+    border: 1px solid var(--status-nok-border);
+  }
+
+  .status-dot-pulse {
+    position: relative;
+    width: 7px;
+    height: 7px;
+    background: var(--status-ok);
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .status-dot-pulse::after {
+    content: "";
+    position: absolute;
+    inset: -2.5px;
+    border-radius: 50%;
+    border: 1.5px solid var(--status-ok);
+    animation: userPulse 2.2s cubic-bezier(0.25, 0.1, 0.25, 1) infinite;
+  }
+
+  @keyframes userPulse {
+    0% { transform: scale(0.85); opacity: 0.9; }
+    60% { transform: scale(1.85); opacity: 0; }
+    100% { transform: scale(0.85); opacity: 0; }
+  }
+
+  .status-dot-off {
+    width: 7px;
+    height: 7px;
+    background: var(--status-nok);
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .stat-card-elevated {
+    padding: 1.25rem 1.35rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    border-radius: var(--radius-lg, 14px);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+
+  .stat-card-elevated:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+    border-color: rgba(0, 128, 128, 0.35);
+  }
+
+  .stat-icon-wrapper {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .table-action-group .btn-action-view,
+  .table-action-group .btn-action-dl,
+  .table-action-group .btn-action-del {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 32px;
+    padding: 0.3rem 0.65rem;
+    font-size: 0.76rem;
+    font-weight: 700;
+    border-radius: 6px;
+    transition: all 0.15s ease;
+  }
+
+  .btn-action-del {
+    min-width: 32px;
+  }
+</style>
+
 <main class="container" style="max-width: 1200px; margin: 1.5rem auto; padding: 0 1rem;">
 
   <!-- Header Banner -->
-  <div class="card" style="margin-bottom: 1.5rem; background: linear-gradient(135deg, rgba(20, 184, 166, 0.08) 0%, rgba(56, 189, 248, 0.08) 100%), var(--bg-card);">
+  <div class="card" style="margin-bottom: 1.5rem; background: linear-gradient(135deg, rgba(20, 184, 166, 0.08) 0%, rgba(56, 189, 248, 0.08) 100%), var(--bg-card); border-radius: var(--radius-lg, 14px);">
     <div class="card-body" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; padding: 1.5rem 1.75rem;">
       <div>
-        <div style="font-size: 0.8rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">
-          Sistem Hak Akses & Keamanan
+        <div style="font-size: 0.78rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
+          <?= app_icon('shield', 14) ?>
+          <span>Sistem Hak Akses &amp; Keamanan</span>
         </div>
-        <h2 class="page-header-title" style="font-weight: 800; color: var(--text-main); margin: 0;">
+        <h2 class="page-header-title" style="font-weight: 800; color: var(--text-main); margin: 0; letter-spacing: -0.02em;">
           Manajemen Pengguna (User Management)
         </h2>
         <p style="color: var(--text-subtle); font-size: 0.88rem; margin: 4px 0 0 0;">
-          Kelola akun teknisi & admin, otorisasi role berjenjang, dan reset password dengan sesi aktif 12 jam.
+          Kelola akun teknisi &amp; admin, otorisasi role berjenjang, dan reset password dengan sesi aktif 12 jam.
         </p>
       </div>
       <div>
-        <button type="button" class="btn btn-primary" onclick="openAddUserModal()" style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0.6rem 1.25rem; font-weight: 700;">
-          <span>➕</span> Tambah Pengguna Baru
+        <button type="button" class="btn btn-primary" onclick="openAddUserModal()" style="display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0.6rem 1.35rem; font-weight: 700; box-shadow: 0 4px 12px rgba(0, 128, 128, 0.25);">
+          <?= app_icon('user-plus', 16) ?>
+          <span>Tambah Pengguna Baru</span>
         </button>
       </div>
     </div>
@@ -195,47 +341,79 @@ include __DIR__ . '/includes/header.php';
 
   <?php if (!empty($successMsg)): ?>
     <div style="background: var(--status-ok-bg); color: var(--status-ok); border: 1px solid var(--status-ok-border); padding: 0.85rem 1.25rem; border-radius: var(--radius-md); font-weight: 600; font-size: 0.9rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 10px;">
-      <span style="font-size: 1.2rem;">✅</span>
+      <?= app_icon('check-circle', 18) ?>
       <span><?= htmlspecialchars($successMsg) ?></span>
     </div>
   <?php endif; ?>
 
   <?php if (!empty($errorMsg)): ?>
     <div style="background: var(--status-nok-bg); color: var(--status-nok); border: 1px solid var(--status-nok-border); padding: 0.85rem 1.25rem; border-radius: var(--radius-md); font-weight: 600; font-size: 0.9rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 10px;">
-      <span style="font-size: 1.2rem;">⚠️</span>
+      <?= app_icon('alert-triangle', 18) ?>
       <span><?= htmlspecialchars($errorMsg) ?></span>
     </div>
   <?php endif; ?>
 
   <!-- Stat Cards -->
-  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
-    <div class="card" style="padding: 1.25rem;">
-      <div style="color: var(--text-subtle); font-size: 0.8rem; font-weight: 700; text-transform: uppercase;">Total Pengguna</div>
-      <div style="font-size: 2rem; font-weight: 800; color: var(--text-main); margin-top: 4px;"><?= $totalUsers ?></div>
-      <div style="font-size: 0.75rem; color: var(--text-subtle); margin-top: 2px;">Akun terdaftar dalam sistem</div>
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+    <!-- Stat 1: Total Pengguna -->
+    <div class="card stat-card-elevated">
+      <div>
+        <div style="color: var(--text-subtle); font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;">Total Pengguna</div>
+        <div style="font-size: 2rem; font-weight: 800; color: var(--text-main); margin-top: 3px; line-height: 1.1;"><?= $totalUsers ?></div>
+        <div style="font-size: 0.75rem; color: var(--text-subtle); margin-top: 4px;">Akun terdaftar dalam sistem</div>
+      </div>
+      <div class="stat-icon-wrapper" style="background: rgba(0, 128, 128, 0.12); color: var(--primary);">
+        <?= app_icon('users', 24) ?>
+      </div>
     </div>
-    <div class="card" style="padding: 1.25rem;">
-      <div style="color: #6d28d9; font-size: 0.8rem; font-weight: 700; text-transform: uppercase;">Super Admin</div>
-      <div style="font-size: 2rem; font-weight: 800; color: #6d28d9; margin-top: 4px;"><?= $totalSuperadmin ?></div>
-      <div style="font-size: 0.75rem; color: var(--text-subtle); margin-top: 2px;">Akses penuh & reset semua level</div>
+
+    <!-- Stat 2: Super Admin -->
+    <div class="card stat-card-elevated">
+      <div>
+        <div style="color: #6d28d9; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;">Super Admin</div>
+        <div style="font-size: 2rem; font-weight: 800; color: #6d28d9; margin-top: 3px; line-height: 1.1;"><?= $totalSuperadmin ?></div>
+        <div style="font-size: 0.75rem; color: var(--text-subtle); margin-top: 4px;">Akses penuh &amp; reset semua level</div>
+      </div>
+      <div class="stat-icon-wrapper" style="background: #ede9fe; color: #6d28d9;">
+        <?= app_icon('shield', 24) ?>
+      </div>
     </div>
-    <div class="card" style="padding: 1.25rem;">
-      <div style="color: var(--primary); font-size: 0.8rem; font-weight: 700; text-transform: uppercase;">Administrator</div>
-      <div style="font-size: 2rem; font-weight: 800; color: var(--primary); margin-top: 4px;"><?= $totalAdmin ?></div>
-      <div style="font-size: 0.75rem; color: var(--text-subtle); margin-top: 2px;">Manajemen user biasa / teknisi</div>
+
+    <!-- Stat 3: Administrator -->
+    <div class="card stat-card-elevated">
+      <div>
+        <div style="color: var(--primary); font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;">Administrator</div>
+        <div style="font-size: 2rem; font-weight: 800; color: var(--primary); margin-top: 3px; line-height: 1.1;"><?= $totalAdmin ?></div>
+        <div style="font-size: 0.75rem; color: var(--text-subtle); margin-top: 4px;">Manajemen user biasa &amp; form</div>
+      </div>
+      <div class="stat-icon-wrapper" style="background: var(--primary-subtle); color: var(--primary);">
+        <?= app_icon('user-check', 24) ?>
+      </div>
     </div>
-    <div class="card" style="padding: 1.25rem;">
-      <div style="color: #0284c7; font-size: 0.8rem; font-weight: 700; text-transform: uppercase;">User Biasa / Teknisi</div>
-      <div style="font-size: 2rem; font-weight: 800; color: #0284c7; margin-top: 4px;"><?= $totalRegular ?></div>
-      <div style="font-size: 0.75rem; color: var(--text-subtle); margin-top: 2px;">Pengisi checklist & foto lapangan</div>
+
+    <!-- Stat 4: User Biasa -->
+    <div class="card stat-card-elevated">
+      <div>
+        <div style="color: #0284c7; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;">User Biasa / Teknisi</div>
+        <div style="font-size: 2rem; font-weight: 800; color: #0284c7; margin-top: 3px; line-height: 1.1;"><?= $totalRegular ?></div>
+        <div style="font-size: 0.75rem; color: var(--text-subtle); margin-top: 4px;">Pengisi checklist &amp; logbook</div>
+      </div>
+      <div class="stat-icon-wrapper" style="background: #e0f2fe; color: #0284c7;">
+        <?= app_icon('tool', 24) ?>
+      </div>
     </div>
   </div>
 
   <!-- Table Container Card -->
   <div class="card">
-    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
-      <div style="font-weight: 700; font-size: 1rem; color: var(--text-main);">
-        Daftar Akun Pengguna
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; padding: 1.1rem 1.4rem;">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <span style="font-weight: 800; font-size: 1.05rem; color: var(--text-main);">
+          Daftar Akun Pengguna
+        </span>
+        <span class="badge" style="background: var(--bg-alt); color: var(--text-subtle); border: 1px solid var(--border); font-size: 0.75rem; font-weight: 700; padding: 4px 10px; border-radius: 999px;">
+          <?= $totalUsers ?> Akun
+        </span>
       </div>
       <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
         <input type="text" id="user_search_input" class="table-search-input" placeholder="Cari nama, username..." style="min-width: 220px; min-height: 38px;">
@@ -270,53 +448,75 @@ include __DIR__ . '/includes/header.php';
                 $roleClass = 'role-' . $u['role'];
                 $lastLoginFormatted = $u['last_login'] ? date('d/m/Y H:i', strtotime($u['last_login'])) : 'Belum pernah';
                 $searchMeta = strtolower($u['full_name'] . ' ' . $u['username'] . ' ' . ($u['jabatan'] ?? '') . ' ' . $u['role']);
+                $initials = strtoupper(substr(trim($u['full_name'] ?: $u['username']), 0, 2));
               ?>
               <tr class="user-row" data-search="<?= htmlspecialchars($searchMeta) ?>" data-role="<?= htmlspecialchars($u['role']) ?>">
-                <td style="font-weight: 700; color: var(--text-subtle);"><?= $idx + 1 ?></td>
+                <td style="font-weight: 700; color: var(--text-subtle); width: 45px; text-align: center;"><?= $idx + 1 ?></td>
                 <td>
-                  <strong style="color: var(--text-main); font-size: 0.95rem; display: block;">
-                    <?= htmlspecialchars($u['full_name']) ?>
-                    <?php if ($isSelf): ?>
-                      <span style="font-size: 0.7rem; background: var(--bg-alt); color: var(--text-subtle); padding: 2px 6px; border-radius: 4px; margin-left: 4px;">(Anda)</span>
-                    <?php endif; ?>
-                  </strong>
-                  <div style="font-size: 0.78rem; color: #0284c7; font-weight: 600; margin-top: 1px;">
-                    <?= htmlspecialchars($u['jabatan'] ?: 'Teknisi Jaga NOC') ?>
+                  <div style="display: flex; align-items: center; gap: 12px;">
+                    <div class="user-table-avatar <?= $roleClass ?>" title="Role: <?= $roleLabel ?>">
+                      <?= htmlspecialchars($initials) ?>
+                    </div>
+                    <div>
+                      <div style="display: flex; align-items: center; gap: 6px;">
+                        <strong style="color: var(--text-main); font-size: 0.95rem;">
+                          <?= htmlspecialchars($u['full_name']) ?>
+                        </strong>
+                        <?php if ($isSelf): ?>
+                          <span style="font-size: 0.7rem; background: var(--bg-alt); color: var(--text-subtle); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border); font-weight: 600;">(Anda)</span>
+                        <?php endif; ?>
+                      </div>
+                      <div style="display: flex; align-items: center; gap: 8px; margin-top: 2px;">
+                        <span style="font-size: 0.78rem; color: #0284c7; font-weight: 600;">
+                          <?= htmlspecialchars($u['jabatan'] ?: 'Teknisi Jaga NOC') ?>
+                        </span>
+                        <span style="color: var(--border); font-size: 0.75rem;">&bull;</span>
+                        <span style="font-size: 0.78rem; color: var(--text-subtle); font-family: monospace;">
+                          @<?= htmlspecialchars($u['username']) ?>
+                        </span>
+                      </div>
+                    </div>
                   </div>
-                  <span style="font-size: 0.78rem; color: var(--text-subtle);">@<?= htmlspecialchars($u['username']) ?></span>
                 </td>
                 <td>
                   <span class="user-role-pill <?= $roleClass ?>"><?= $roleLabel ?></span>
                 </td>
                 <td>
                   <?php if (!empty($u['is_active'])): ?>
-                    <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.75rem; font-weight: 700; color: var(--status-ok);">
-                      <span style="width: 7px; height: 7px; border-radius: 50%; background: var(--status-ok);"></span> Aktif
+                    <span class="user-status-pill status-active">
+                      <span class="status-dot-pulse"></span>
+                      <span>Aktif</span>
                     </span>
                   <?php else: ?>
-                    <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.75rem; font-weight: 700; color: var(--status-nok);">
-                      <span style="width: 7px; height: 7px; border-radius: 50%; background: var(--status-nok);"></span> Non-Aktif
+                    <span class="user-status-pill status-inactive">
+                      <span class="status-dot-off"></span>
+                      <span>Non-Aktif</span>
                     </span>
                   <?php endif; ?>
                 </td>
                 <td>
-                  <span style="font-size: 0.85rem; color: var(--text-subtle);"><?= $lastLoginFormatted ?></span>
+                  <div style="display: flex; align-items: center; gap: 6px; font-size: 0.825rem; color: var(--text-subtle);">
+                    <?= app_icon('clock', 13) ?>
+                    <span><?= $lastLoginFormatted ?></span>
+                  </div>
                 </td>
                 <td style="text-align: right;">
                   <?php if ($canManage): ?>
                     <div class="table-action-group">
-                      <button type="button" class="btn-action-view" title="Reset Password" onclick='openResetModal(<?= json_encode($u) ?>)' style="min-height: 32px;">
-                        🔑 Reset
+                      <button type="button" class="btn-action-view" title="Reset Password" onclick='openResetModal(<?= json_encode($u) ?>)'>
+                        <?= app_icon('key', 13) ?>
+                        <span>Reset</span>
                       </button>
-                      <button type="button" class="btn-action-dl" title="Edit Pengguna" onclick='openEditModal(<?= json_encode($u) ?>)' style="min-height: 32px;">
-                        ✏️ Edit
+                      <button type="button" class="btn-action-dl" title="Edit Pengguna" onclick='openEditModal(<?= json_encode($u) ?>)'>
+                        <?= app_icon('edit', 13) ?>
+                        <span>Edit</span>
                       </button>
                       <?php if (!$isSelf): ?>
                         <form method="POST" action="" style="display: inline;" onsubmit="return confirm('Apakah Anda yakin ingin menghapus pengguna <?= htmlspecialchars($u['full_name']) ?>?');">
                           <input type="hidden" name="action" value="delete">
                           <input type="hidden" name="user_id" value="<?= $u['id'] ?>">
-                          <button type="submit" class="btn-action-del" title="Hapus Pengguna" style="min-height: 32px;">
-                            🗑️
+                          <button type="submit" class="btn-action-del" title="Hapus Pengguna">
+                            <?= app_icon('trash-2', 13) ?>
                           </button>
                         </form>
                       <?php endif; ?>
@@ -385,18 +585,18 @@ include __DIR__ . '/includes/header.php';
 
             <?php if ($canManage): ?>
               <div class="mobile-user-card-actions">
-                <button type="button" class="btn btn-sm btn-secondary" onclick='openResetModal(<?= json_encode($u) ?>)' style="flex: 1; min-height: 40px; font-weight: 700;">
-                  🔑 Reset Pwd
+                <button type="button" class="btn btn-sm btn-secondary" onclick='openResetModal(<?= json_encode($u) ?>)' style="flex: 1; min-height: 40px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 5px;">
+                  <?= app_icon('key', 14) ?> <span>Reset Pwd</span>
                 </button>
-                <button type="button" class="btn btn-sm btn-primary-soft" onclick='openEditModal(<?= json_encode($u) ?>)' style="flex: 1; min-height: 40px; font-weight: 700;">
-                  ✏️ Edit
+                <button type="button" class="btn btn-sm btn-primary-soft" onclick='openEditModal(<?= json_encode($u) ?>)' style="flex: 1; min-height: 40px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 5px;">
+                  <?= app_icon('edit', 14) ?> <span>Edit</span>
                 </button>
                 <?php if (!$isSelf): ?>
                   <form method="POST" action="" style="display: contents;" onsubmit="return confirm('Apakah Anda yakin ingin menghapus pengguna <?= htmlspecialchars($u['full_name']) ?>?');">
                     <input type="hidden" name="action" value="delete">
                     <input type="hidden" name="user_id" value="<?= $u['id'] ?>">
-                    <button type="submit" class="btn btn-sm btn-outline-danger" style="min-width: 44px; min-height: 40px;" title="Hapus Pengguna">
-                      🗑️
+                    <button type="submit" class="btn btn-sm btn-outline-danger" style="min-width: 44px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center;" title="Hapus Pengguna">
+                      <?= app_icon('trash-2', 15) ?>
                     </button>
                   </form>
                 <?php endif; ?>
@@ -416,9 +616,12 @@ include __DIR__ . '/includes/header.php';
 
 <!-- MODAL TAMBAH PENGGUNA -->
 <div id="modal_add_user" class="qr-modal-overlay" style="display: none;">
-  <div class="card" style="max-width: 480px; width: 90%; margin: auto; animation: fadeIn 0.2s ease;">
+  <div class="card" style="max-width: 480px; width: 90%; margin: auto; animation: fadeIn 0.2s ease; border-radius: var(--radius-lg, 14px);">
     <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
-      <h3 style="font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin: 0;">➕ Tambah Pengguna Baru</h3>
+      <h3 style="font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin: 0; display: flex; align-items: center; gap: 8px;">
+        <?= app_icon('user-plus', 18, 'text-primary') ?>
+        <span>Tambah Pengguna Baru</span>
+      </h3>
       <button type="button" onclick="closeAddUserModal()" style="background: none; border: none; font-size: 1.5rem; color: var(--text-subtle); cursor: pointer; min-width: 40px; min-height: 40px;">&times;</button>
     </div>
     <form method="POST" action="">
@@ -451,7 +654,7 @@ include __DIR__ . '/includes/header.php';
           <input type="password" name="password" class="form-control" required minlength="6" placeholder="Minimal 6 karakter">
         </div>
         <div style="display: flex; align-items: center; gap: 8px; margin-top: 0.5rem;">
-          <input type="checkbox" id="add_active_check" name="is_active" value="1" checked style="width: 18px; height: 18px;">
+          <input type="checkbox" id="add_active_check" name="is_active" value="1" checked style="width: 18px; height: 18px; accent-color: var(--primary);">
           <label for="add_active_check" style="font-size: 0.85rem; font-weight: 600; color: var(--text-main); cursor: pointer; margin: 0;">Akun Langsung Aktif</label>
         </div>
       </div>
@@ -465,9 +668,12 @@ include __DIR__ . '/includes/header.php';
 
 <!-- MODAL RESET PASSWORD -->
 <div id="modal_reset_pwd" class="qr-modal-overlay" style="display: none;">
-  <div class="card" style="max-width: 440px; width: 90%; margin: auto; animation: fadeIn 0.2s ease;">
+  <div class="card" style="max-width: 440px; width: 90%; margin: auto; animation: fadeIn 0.2s ease; border-radius: var(--radius-lg, 14px);">
     <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
-      <h3 style="font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin: 0;">🔑 Reset Password Pengguna</h3>
+      <h3 style="font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin: 0; display: flex; align-items: center; gap: 8px;">
+        <?= app_icon('key', 18, 'text-primary') ?>
+        <span>Reset Password Pengguna</span>
+      </h3>
       <button type="button" onclick="closeResetModal()" style="background: none; border: none; font-size: 1.5rem; color: var(--text-subtle); cursor: pointer; min-width: 40px; min-height: 40px;">&times;</button>
     </div>
     <form method="POST" action="">
@@ -482,7 +688,7 @@ include __DIR__ . '/includes/header.php';
           <input type="password" id="new_password_input" name="new_password" class="form-control" required minlength="6" placeholder="Masukkan password baru (min 6 karakter)">
         </div>
         <div style="display: flex; align-items: center; gap: 8px;">
-          <input type="checkbox" id="chk_show_reset_pwd" onchange="toggleResetPwdVisibility(this)" style="width: 16px; height: 16px;">
+          <input type="checkbox" id="chk_show_reset_pwd" onchange="toggleResetPwdVisibility(this)" style="width: 16px; height: 16px; accent-color: var(--primary);">
           <label for="chk_show_reset_pwd" style="font-size: 0.8rem; color: var(--text-subtle); cursor: pointer; margin: 0;">Tampilkan Password</label>
         </div>
       </div>
@@ -496,9 +702,12 @@ include __DIR__ . '/includes/header.php';
 
 <!-- MODAL EDIT PENGGUNA -->
 <div id="modal_edit_user" class="qr-modal-overlay" style="display: none;">
-  <div class="card" style="max-width: 460px; width: 90%; margin: auto; animation: fadeIn 0.2s ease;">
+  <div class="card" style="max-width: 460px; width: 90%; margin: auto; animation: fadeIn 0.2s ease; border-radius: var(--radius-lg, 14px);">
     <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
-      <h3 style="font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin: 0;">✏️ Edit Data Pengguna</h3>
+      <h3 style="font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin: 0; display: flex; align-items: center; gap: 8px;">
+        <?= app_icon('edit', 18, 'text-primary') ?>
+        <span>Edit Data Pengguna</span>
+      </h3>
       <button type="button" onclick="closeEditModal()" style="background: none; border: none; font-size: 1.5rem; color: var(--text-subtle); cursor: pointer; min-width: 40px; min-height: 40px;">&times;</button>
     </div>
     <form method="POST" action="">
@@ -528,7 +737,7 @@ include __DIR__ . '/includes/header.php';
           </div>
         <?php endif; ?>
         <div style="display: flex; align-items: center; gap: 8px; margin-top: 0.5rem;">
-          <input type="checkbox" id="edit_is_active" name="is_active" value="1" style="width: 18px; height: 18px;">
+          <input type="checkbox" id="edit_is_active" name="is_active" value="1" style="width: 18px; height: 18px; accent-color: var(--primary);">
           <label for="edit_is_active" style="font-size: 0.85rem; font-weight: 600; color: var(--text-main); cursor: pointer; margin: 0;">Status Akun Aktif</label>
         </div>
       </div>
