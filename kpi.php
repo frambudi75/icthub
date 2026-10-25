@@ -692,7 +692,7 @@ include __DIR__ . '/includes/header.php';
   }
 </style>
 
-<div class="container-fluid py-4" style="max-width: 1320px; padding-left: 1rem; padding-right: 1rem;">
+<div class="container py-4" style="max-width: 1200px; margin: 1.5rem auto;">
 
   <!-- Feedback Alert Banner -->
   <?php if (!empty($feedbackMsg)): ?>
