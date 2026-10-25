@@ -682,6 +682,22 @@ include __DIR__ . '/includes/header.php';
         <?php endif; ?>
       </div>
 
+      <!-- Pagination Footer -->
+      <div id="backup_pagination_wrapper" style="padding: 0.85rem 1.25rem; background: var(--bg-alt); border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+        <div id="backup_pagination_info" style="font-size: 0.78rem; color: var(--text-subtle); font-weight: 600;">
+          Menampilkan 0 - 0 dari 0 berkas
+        </div>
+        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+          <button type="button" class="btn btn-sm btn-secondary" id="btn_backup_prev" onclick="changeBackupPage(-1)" style="font-size: 0.75rem; font-weight: 700; padding: 3px 10px;">
+            &laquo; Sebelumnya
+          </button>
+          <div id="backup_page_numbers" style="display: inline-flex; align-items: center; gap: 4px;"></div>
+          <button type="button" class="btn btn-sm btn-secondary" id="btn_backup_next" onclick="changeBackupPage(1)" style="font-size: 0.75rem; font-weight: 700; padding: 3px 10px;">
+            Selanjutnya &raquo;
+          </button>
+        </div>
+      </div>
+
     </div>
   </div>
 
@@ -1042,41 +1058,113 @@ function copyToClipboard(text, btnEl) {
   });
 }
 
-// Filter History List (Chips & Realtime Search)
+// Filter History List (Chips, Realtime Search, & Pagination)
 let activeFilterCategory = 'all';
+let currentBackupPage = 1;
+const backupPageSize = 10;
+let matchingBackupItems = [];
 
 function setHistoryFilter(cat, btn) {
   activeFilterCategory = cat;
   document.querySelectorAll('.backup-chip-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
+  currentBackupPage = 1;
   filterBackupHistory();
 }
 
 function filterBackupHistory() {
   const search = (document.getElementById('search_backup').value || '').toLowerCase().trim();
-  const items = document.querySelectorAll('.backup-history-item');
-  let visibleCount = 0;
+  const allItems = Array.from(document.querySelectorAll('.backup-history-item'));
 
-  items.forEach(item => {
+  matchingBackupItems = allItems.filter(item => {
     const cat = item.getAttribute('data-category');
     const fn = item.getAttribute('data-filename');
-
     const matchCat = (activeFilterCategory === 'all' || cat === activeFilterCategory);
     const matchSearch = (!search || fn.includes(search));
-
-    if (matchCat && matchSearch) {
-      item.style.display = 'flex';
-      visibleCount++;
-    } else {
-      item.style.display = 'none';
-    }
+    return matchCat && matchSearch;
   });
 
   const notFound = document.getElementById('filter_not_found');
   if (notFound) {
-    notFound.style.display = (items.length > 0 && visibleCount === 0) ? 'block' : 'none';
+    notFound.style.display = (allItems.length > 0 && matchingBackupItems.length === 0) ? 'block' : 'none';
+  }
+
+  allItems.forEach(item => { item.style.display = 'none'; });
+  renderBackupPagination();
+}
+
+function renderBackupPagination() {
+  const totalItems = matchingBackupItems.length;
+  const totalPages = Math.ceil(totalItems / backupPageSize) || 1;
+
+  if (currentBackupPage > totalPages) currentBackupPage = totalPages;
+  if (currentBackupPage < 1) currentBackupPage = 1;
+
+  const startIndex = (currentBackupPage - 1) * backupPageSize;
+  const endIndex = Math.min(startIndex + backupPageSize, totalItems);
+
+  for (let i = startIndex; i < endIndex; i++) {
+    if (matchingBackupItems[i]) {
+      matchingBackupItems[i].style.display = 'flex';
+    }
+  }
+
+  const infoEl = document.getElementById('backup_pagination_info');
+  const paginWrapper = document.getElementById('backup_pagination_wrapper');
+
+  if (totalItems === 0) {
+    if (infoEl) infoEl.textContent = 'Tidak ada berkas yang ditampilkan';
+    if (paginWrapper) paginWrapper.style.display = 'none';
+    return;
+  } else {
+    if (paginWrapper) paginWrapper.style.display = 'flex';
+    if (infoEl) infoEl.textContent = 'Menampilkan ' + (startIndex + 1) + ' - ' + endIndex + ' dari ' + totalItems + ' berkas';
+  }
+
+  const btnPrev = document.getElementById('btn_backup_prev');
+  const btnNext = document.getElementById('btn_backup_next');
+  if (btnPrev) btnPrev.disabled = (currentBackupPage <= 1);
+  if (btnNext) btnNext.disabled = (currentBackupPage >= totalPages);
+
+  const numbersBox = document.getElementById('backup_page_numbers');
+  if (numbersBox) {
+    numbersBox.innerHTML = '';
+    let startPage = Math.max(1, currentBackupPage - 2);
+    let endPage = Math.min(totalPages, startPage + 4);
+    if (endPage - startPage < 4) startPage = Math.max(1, endPage - 4);
+
+    for (let p = startPage; p <= endPage; p++) {
+      const pBtn = document.createElement('button');
+      pBtn.type = 'button';
+      pBtn.className = 'btn btn-sm ' + (p === currentBackupPage ? 'btn-primary' : 'btn-secondary');
+      pBtn.style.padding = '2px 8px';
+      pBtn.style.fontSize = '0.74rem';
+      pBtn.style.fontWeight = '700';
+      pBtn.style.minWidth = '28px';
+      pBtn.textContent = p;
+      pBtn.onclick = () => {
+        currentBackupPage = p;
+        matchingBackupItems.forEach(it => { it.style.display = 'none'; });
+        renderBackupPagination();
+      };
+      numbersBox.appendChild(pBtn);
+    }
   }
 }
+
+function changeBackupPage(direction) {
+  const totalPages = Math.ceil(matchingBackupItems.length / backupPageSize) || 1;
+  const newPage = currentBackupPage + direction;
+  if (newPage >= 1 && newPage <= totalPages) {
+    currentBackupPage = newPage;
+    matchingBackupItems.forEach(it => { it.style.display = 'none'; });
+    renderBackupPagination();
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  filterBackupHistory();
+});
 
 // Start Backup Process
 function startBackupProcess(type, target) {

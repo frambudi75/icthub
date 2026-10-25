@@ -694,46 +694,146 @@ include __DIR__ . '/includes/header.php';
       <?php endif; ?>
     </div>
 
+    <!-- Pagination Footer -->
+    <div id="opt_pagination_wrapper" style="padding: 0.85rem 1.25rem; background: var(--bg-alt); border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+      <div id="opt_pagination_info" style="font-size: 0.78rem; color: var(--text-subtle); font-weight: 600;">
+        Menampilkan 0 - 0 dari 0 catatan
+      </div>
+      <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+        <button type="button" class="btn btn-sm btn-secondary" id="btn_opt_prev" onclick="changeOptPage(-1)" style="font-size: 0.75rem; font-weight: 700; padding: 3px 10px;">
+          &laquo; Sebelumnya
+        </button>
+        <div id="opt_page_numbers" style="display: inline-flex; align-items: center; gap: 4px;"></div>
+        <button type="button" class="btn btn-sm btn-secondary" id="btn_opt_next" onclick="changeOptPage(1)" style="font-size: 0.75rem; font-weight: 700; padding: 3px 10px;">
+          Selanjutnya &raquo;
+        </button>
+      </div>
+    </div>
+
   </div>
 
 </div>
 
 <script>
-// Filter & Search Logic
+// Filter, Search, & Pagination Controller
 let activeOptCategory = 'all';
+let currentOptPage = 1;
+const optPageSize = 10;
+let matchingItems = [];
 
 function setOptFilter(cat, btn) {
   activeOptCategory = cat;
   document.querySelectorAll('.opt-chip-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
+  currentOptPage = 1;
   filterOptHistory();
 }
 
 function filterOptHistory() {
   const search = (document.getElementById('search_opt_history').value || '').toLowerCase().trim();
-  const items = document.querySelectorAll('.opt-history-item');
-  let visibleCount = 0;
-
-  items.forEach(item => {
+  const allItems = Array.from(document.querySelectorAll('.opt-history-item'));
+  
+  matchingItems = allItems.filter(item => {
     const cat = item.getAttribute('data-category');
     const text = item.getAttribute('data-text');
-
     const matchCat = (activeOptCategory === 'all' || cat === activeOptCategory);
     const matchSearch = (!search || text.includes(search));
-
-    if (matchCat && matchSearch) {
-      item.style.display = 'flex';
-      visibleCount++;
-    } else {
-      item.style.display = 'none';
-    }
+    return matchCat && matchSearch;
   });
 
   const notFound = document.getElementById('opt_filter_not_found');
   if (notFound) {
-    notFound.style.display = (items.length > 0 && visibleCount === 0) ? 'block' : 'none';
+    notFound.style.display = (allItems.length > 0 && matchingItems.length === 0) ? 'block' : 'none';
+  }
+
+  // Hide all items first
+  allItems.forEach(item => { item.style.display = 'none'; });
+
+  renderOptPagination();
+}
+
+function renderOptPagination() {
+  const totalItems = matchingItems.length;
+  const totalPages = Math.ceil(totalItems / optPageSize) || 1;
+  
+  if (currentOptPage > totalPages) currentOptPage = totalPages;
+  if (currentOptPage < 1) currentOptPage = 1;
+
+  const startIndex = (currentOptPage - 1) * optPageSize;
+  const endIndex = Math.min(startIndex + optPageSize, totalItems);
+
+  // Show only items for current page
+  for (let i = startIndex; i < endIndex; i++) {
+    if (matchingItems[i]) {
+      matchingItems[i].style.display = 'flex';
+    }
+  }
+
+  // Update info text
+  const infoEl = document.getElementById('opt_pagination_info');
+  const paginWrapper = document.getElementById('opt_pagination_wrapper');
+  
+  if (totalItems === 0) {
+    if (infoEl) infoEl.textContent = 'Tidak ada catatan pemeliharaan yang ditampilkan';
+    if (paginWrapper) paginWrapper.style.display = 'none';
+    return;
+  } else {
+    if (paginWrapper) paginWrapper.style.display = 'flex';
+    if (infoEl) infoEl.textContent = 'Menampilkan ' + (startIndex + 1) + ' - ' + endIndex + ' dari ' + totalItems + ' catatan';
+  }
+
+  // Prev / Next button states
+  const btnPrev = document.getElementById('btn_opt_prev');
+  const btnNext = document.getElementById('btn_opt_next');
+  if (btnPrev) btnPrev.disabled = (currentOptPage <= 1);
+  if (btnNext) btnNext.disabled = (currentOptPage >= totalPages);
+
+  // Render Page Number Buttons
+  const numbersBox = document.getElementById('opt_page_numbers');
+  if (numbersBox) {
+    numbersBox.innerHTML = '';
+    
+    // Determine page window (max 5 visible buttons)
+    let startPage = Math.max(1, currentOptPage - 2);
+    let endPage = Math.min(totalPages, startPage + 4);
+    if (endPage - startPage < 4) {
+      startPage = Math.max(1, endPage - 4);
+    }
+
+    for (let p = startPage; p <= endPage; p++) {
+      const pBtn = document.createElement('button');
+      pBtn.type = 'button';
+      pBtn.className = 'btn btn-sm ' + (p === currentOptPage ? 'btn-primary' : 'btn-secondary');
+      pBtn.style.padding = '2px 8px';
+      pBtn.style.fontSize = '0.74rem';
+      pBtn.style.fontWeight = '700';
+      pBtn.style.minWidth = '28px';
+      pBtn.textContent = p;
+      pBtn.onclick = () => {
+        currentOptPage = p;
+        // Hide all again, slice new page
+        matchingItems.forEach(it => { it.style.display = 'none'; });
+        renderOptPagination();
+      };
+      numbersBox.appendChild(pBtn);
+    }
   }
 }
+
+function changeOptPage(direction) {
+  const totalPages = Math.ceil(matchingItems.length / optPageSize) || 1;
+  const newPage = currentOptPage + direction;
+  if (newPage >= 1 && newPage <= totalPages) {
+    currentOptPage = newPage;
+    matchingItems.forEach(it => { it.style.display = 'none'; });
+    renderOptPagination();
+  }
+}
+
+// Initial Pagination Boot
+window.addEventListener('DOMContentLoaded', () => {
+  filterOptHistory();
+});
 
 // Copy Code Snippet
 function copySnippetText(elementId, btnEl) {
