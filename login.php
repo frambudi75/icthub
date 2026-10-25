@@ -909,7 +909,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <div class="hero-footer-meta">
       <div>
-        <strong><?= htmlspecialchars($sysCompanyName) ?></strong>
+        <strong><?= htmlspecialchars($sysAppTitle) ?></strong>
       </div>
       <div style="display: flex; align-items: center;">
         <span class="hero-status-indicator" style="margin-right: 6px;"></span>
@@ -1062,7 +1062,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <!-- Bottom Synchronized Copyright Footer -->
     <footer class="auth-footer">
       <div>
-        &copy; <?= date('Y') ?> <strong><?= htmlspecialchars($sysAppTitle) ?></strong> &bull; <?= htmlspecialchars($sysCompanyName) ?>
+        &copy; <?= date('Y') ?> <strong><?= htmlspecialchars($sysAppTitle) ?></strong>
       </div>
       <div style="margin-top: 4px; font-size: 0.725rem;">
         Versi <?= APP_VERSION ?> (Build <?= APP_BUILD_DATE ?>) &bull; Hak Cipta Dilindungi
