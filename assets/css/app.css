@@ -5360,7 +5360,7 @@ body {
 }
 
 .notif-dropdown-body {
-  max-height: 400px;
+  max-height: 480px;
   overflow-y: auto;
   padding: 0.25rem 0;
 }
@@ -5451,14 +5451,12 @@ body {
 }
 
 .notif-item-snippet {
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   color: var(--text-muted);
-  line-height: 1.35;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  margin-bottom: 6px;
+  line-height: 1.45;
+  white-space: pre-line;
+  word-break: break-word;
+  margin-bottom: 8px;
 }
 
 .notif-item-meta {
