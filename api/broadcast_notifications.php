@@ -61,6 +61,7 @@ try {
                     bn.target_role,
                     bn.action_url,
                     bn.created_at,
+                    bn.expires_at,
                     u.full_name AS sender_name,
                     u.username AS sender_username,
                     u.role AS sender_role,
@@ -70,6 +71,7 @@ try {
                 LEFT JOIN users u ON bn.sender_id = u.id
                 LEFT JOIN broadcast_user_reads bur ON bn.id = bur.broadcast_id AND bur.user_id = ?
                 WHERE bn.is_active = 1
+                  AND (bn.expires_at IS NULL OR bn.expires_at > CURRENT_TIMESTAMP)
                   AND (bn.target_role = 'all' OR bn.target_role = ?)
                 ORDER BY bn.id DESC
                 LIMIT 20
@@ -90,6 +92,21 @@ try {
                     $unreadCount++;
                 }
 
+                $expiresText = null;
+                if (!empty($r['expires_at'])) {
+                    $expTime = strtotime($r['expires_at']);
+                    $secLeft = $expTime - time();
+                    if ($secLeft > 86400) {
+                        $expiresText = '⏳ ' . ceil($secLeft / 86400) . ' hari lagi';
+                    } elseif ($secLeft > 3600) {
+                        $expiresText = '⏳ ' . ceil($secLeft / 3600) . ' jam lagi';
+                    } elseif ($secLeft > 60) {
+                        $expiresText = '⏳ ' . ceil($secLeft / 60) . ' mnt lagi';
+                    } else {
+                        $expiresText = '⏳ Segera berakhir';
+                    }
+                }
+
                 $item = [
                     'id' => (int)$r['id'],
                     'title' => (string)$r['title'],
@@ -98,6 +115,8 @@ try {
                     'target_role' => (string)$r['target_role'],
                     'action_url' => $r['action_url'] ? (string)$r['action_url'] : null,
                     'created_at' => (string)$r['created_at'],
+                    'expires_at' => $r['expires_at'] ? (string)$r['expires_at'] : null,
+                    'expires_text' => $expiresText,
                     'time_ago' => get_relative_time($r['created_at']),
                     'sender_name' => $r['sender_name'] ?: ($r['sender_username'] ?: 'Super Admin'),
                     'sender_role' => $r['sender_role'] ?: 'superadmin',
@@ -144,6 +163,33 @@ try {
             $type = trim($_POST['type'] ?? 'info');
             $targetRole = trim($_POST['target_role'] ?? 'all');
             $actionUrl = trim($_POST['action_url'] ?? '');
+            $expiresIn = trim($_POST['expires_in'] ?? '24h');
+
+            $expiresAt = null;
+            switch ($expiresIn) {
+                case '1h':
+                    $expiresAt = date('Y-m-d H:i:s', strtotime('+1 hour'));
+                    break;
+                case '6h':
+                    $expiresAt = date('Y-m-d H:i:s', strtotime('+6 hours'));
+                    break;
+                case '12h':
+                    $expiresAt = date('Y-m-d H:i:s', strtotime('+12 hours'));
+                    break;
+                case '24h':
+                    $expiresAt = date('Y-m-d H:i:s', strtotime('+24 hours'));
+                    break;
+                case '3d':
+                    $expiresAt = date('Y-m-d H:i:s', strtotime('+3 days'));
+                    break;
+                case '7d':
+                    $expiresAt = date('Y-m-d H:i:s', strtotime('+7 days'));
+                    break;
+                case 'never':
+                default:
+                    $expiresAt = null;
+                    break;
+            }
 
             if (empty($title)) {
                 echo json_encode(['success' => false, 'message' => 'Judul pengumuman wajib diisi.']);
@@ -167,8 +213,8 @@ try {
 
             // Simpan broadcast
             $stmtInsert = $pdo->prepare("
-                INSERT INTO broadcast_notifications (sender_id, title, message, type, target_role, action_url, is_active, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, 1, CURRENT_TIMESTAMP)
+                INSERT INTO broadcast_notifications (sender_id, title, message, type, target_role, action_url, is_active, created_at, expires_at)
+                VALUES (?, ?, ?, ?, ?, ?, 1, CURRENT_TIMESTAMP, ?)
             ");
             $stmtInsert->execute([
                 $userId,
@@ -176,7 +222,8 @@ try {
                 $message,
                 $type,
                 $targetRole,
-                !empty($actionUrl) ? $actionUrl : null
+                !empty($actionUrl) ? $actionUrl : null,
+                $expiresAt
             ]);
             $broadcastId = (int)$pdo->lastInsertId();
 

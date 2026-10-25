@@ -382,18 +382,21 @@ $sysAppLogo = get_system_setting('app_logo_path', 'assets/img/logo_ias.png?v=3')
           
           <div class="topbar-notif-dropdown" id="topbar_notif_dropdown">
             <div class="notif-dropdown-header">
-              <span class="notif-dropdown-title">
-                <?= app_icon('bell', 16, '', 'var(--primary)') ?>
-                <span>Pemberitahuan Sistem</span>
-              </span>
+              <div class="notif-dropdown-title">
+                <span class="notif-bell-icon-badge"><?= app_icon('bell', 15, '', 'var(--primary)') ?></span>
+                <span style="font-weight: 800; font-size: 0.9rem; letter-spacing: -0.01em; color: var(--text-main);">Pemberitahuan</span>
+              </div>
               <div class="notif-dropdown-actions">
                 <?php if (has_role('superadmin')): ?>
-                  <button type="button" class="btn btn-sm" onclick="openBroadcastModal()" style="background: var(--primary); color: #fff; font-size: 0.7rem; font-weight: 700; border: none; padding: 0.2rem 0.55rem; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer;" title="Kirim Pengumuman Baru ke Semua Akun">
-                    <?= app_icon('megaphone', 12, '', '#ffffff') ?>
-                    <span>+ Buat</span>
+                  <button type="button" class="btn-notif-action-create" onclick="openBroadcastModal()" title="Kirim Pengumuman Baru ke Semua Akun">
+                    <?= app_icon('send', 12, '', '#ffffff') ?>
+                    <span>+ Pengumuman</span>
                   </button>
                 <?php endif; ?>
-                <button type="button" class="notif-dropdown-btn-link" onclick="markAllBroadcastsRead()">Tandai Dibaca</button>
+                <button type="button" class="btn-notif-action-mark" onclick="markAllBroadcastsRead()" title="Tandai semua sebagai sudah dibaca">
+                  <?= app_icon('check', 12) ?>
+                  <span>Baca Semua</span>
+                </button>
               </div>
             </div>
             
@@ -555,6 +558,21 @@ $sysAppLogo = get_system_setting('app_logo_path', 'assets/img/logo_ias.png?v=3')
             <div>
               <label style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted); display: block; margin-bottom: 4px;">Tautan Tombol Aksi (Opsional):</label>
               <input type="text" name="action_url" class="form-control" placeholder="Misal: daily_activity atau https://..." style="font-size: 0.82rem;">
+            </div>
+
+            <div>
+              <label style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted); display: block; margin-bottom: 4px;">
+                Masa Aktif / Hapus Otomatis (Timer):
+              </label>
+              <select name="expires_in" id="broadcast_input_expires" class="form-control" onchange="updateBroadcastPreview()" style="font-size: 0.82rem; padding: 0.5rem 0.75rem;">
+                <option value="24h" selected>⏱️ 24 Jam (Otomatis terhapus setelah 1 hari)</option>
+                <option value="1h">⏱️ 1 Jam (Sangat Mendesak / Cepat)</option>
+                <option value="6h">⏱️ 6 Jam (Satu Shift Kerja)</option>
+                <option value="12h">⏱️ 12 Jam (Dua Shift Kerja)</option>
+                <option value="3d">⏱️ 3 Hari (Periode Akhir Pekan)</option>
+                <option value="7d">⏱️ 7 Hari (1 Minggu)</option>
+                <option value="never">♾️ Tanpa Batas Waktu (Permanen sampai dihapus manual)</option>
+              </select>
             </div>
 
             <!-- Live Preview Box -->

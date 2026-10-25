@@ -205,7 +205,7 @@
   }
 
   // Update Topbar Bell UI
-  function updateBellUi(unreadCount, broadcasts) {
+  function updateBellUi(unreadCount, broadcasts, canBroadcast) {
     var badge = document.getElementById('topbar_notif_badge');
     var listContainer = document.getElementById('topbar_notif_list');
     var emptyMsg = document.getElementById('topbar_notif_empty');
@@ -231,17 +231,38 @@
         for (var i = 0; i < broadcasts.length; i++) {
           var b = broadcasts[i];
           var unreadClass = b.is_read ? '' : 'is-unread';
+          
+          var timerBadgeHtml = '';
+          if (b.expires_text) {
+            timerBadgeHtml = '<span class="notif-item-timer-badge">' + escapeHtml(b.expires_text) + '</span>';
+          }
+
+          var deleteBtnHtml = '';
+          if (canBroadcast) {
+            deleteBtnHtml = 
+              '<button type="button" class="notif-item-delete-btn" onclick="deleteBroadcast(event, ' + b.id + ')" title="Hapus pengumuman ini dari seluruh akun">' +
+                '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path></svg>' +
+                '<span>Hapus</span>' +
+              '</button>';
+          }
+
           html += 
             '<div class="notif-dropdown-item ' + unreadClass + '" data-id="' + b.id + '">' +
               '<div class="notif-item-top">' +
-                getTypeBadge(b.type) +
+                '<div style="display: flex; align-items: center; gap: 6px;">' +
+                  getTypeBadge(b.type) +
+                  timerBadgeHtml +
+                '</div>' +
                 '<span class="notif-item-time">' + escapeHtml(b.time_ago) + '</span>' +
               '</div>' +
               '<div class="notif-item-title">' + escapeHtml(b.title) + '</div>' +
               '<div class="notif-item-snippet">' + escapeHtml(b.message) + '</div>' +
               '<div class="notif-item-meta">' +
                 '<span>Oleh: ' + escapeHtml(b.sender_name) + '</span>' +
-                (b.action_url ? '<a href="' + escapeHtml(b.action_url) + '" class="notif-link-btn">Lihat</a>' : '') +
+                '<div style="display: flex; align-items: center; gap: 6px;">' +
+                  (b.action_url ? '<a href="' + escapeHtml(b.action_url) + '" class="notif-link-btn">Lihat</a>' : '') +
+                  deleteBtnHtml +
+                '</div>' +
               '</div>' +
             '</div>';
         }
@@ -264,7 +285,7 @@
         isPolling = false;
         if (!data || !data.success) return;
 
-        updateBellUi(data.unread_count, data.broadcasts);
+        updateBellUi(data.unread_count, data.broadcasts, data.can_broadcast);
 
         // Check for undismissed notifications to pop up
         if (data.undismissed && data.undismissed.length > 0) {
@@ -300,6 +321,38 @@
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#039;');
   }
+
+  // Delete Broadcast (Superadmin only)
+  window.deleteBroadcast = function (e, id) {
+    if (e) {
+      e.stopPropagation();
+      e.preventDefault();
+    }
+
+    if (!confirm('Hapus notifikasi ini dari seluruh akun sistem sekarang?')) {
+      return;
+    }
+
+    var fd = new FormData();
+    fd.append('action', 'delete');
+    fd.append('broadcast_id', id);
+
+    fetch('api/broadcast_notifications.php', {
+      method: 'POST',
+      body: fd
+    })
+      .then(function (res) { return res.json(); })
+      .then(function (data) {
+        if (data && data.success) {
+          pollNotifications();
+        } else {
+          alert('Gagal menghapus: ' + (data.message || 'Terjadi kesalahan'));
+        }
+      })
+      .catch(function (err) {
+        alert('Kesalahan jaringan: ' + err.message);
+      });
+  };
 
   // Mark all as read
   window.markAllBroadcastsRead = function () {

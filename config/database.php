@@ -257,6 +257,9 @@ function auto_repair_database(PDO $pdo, bool $forceCheck = false): array {
             ],
             'pm_reports' => [
                 'custom_logo_path' => 'VARCHAR(255) NULL'
+            ],
+            'broadcast_notifications' => [
+                'expires_at' => 'DATETIME NULL'
             ]
         ];
 
@@ -762,8 +765,10 @@ function init_mysql_schema(PDO $pdo) {
             action_url VARCHAR(255) NULL,
             is_active TINYINT(1) DEFAULT 1,
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            expires_at DATETIME NULL,
             INDEX idx_broadcast_active (is_active),
             INDEX idx_broadcast_created (created_at),
+            INDEX idx_broadcast_expires (expires_at),
             FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
@@ -1150,10 +1155,12 @@ function init_sqlite_schema(PDO $pdo, bool $isNew = false) {
             action_url VARCHAR(255) NULL,
             is_active INTEGER DEFAULT 1,
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            expires_at DATETIME NULL,
             FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE
         );
         CREATE INDEX IF NOT EXISTS idx_broadcast_active ON broadcast_notifications(is_active);
         CREATE INDEX IF NOT EXISTS idx_broadcast_created ON broadcast_notifications(created_at);
+        CREATE INDEX IF NOT EXISTS idx_broadcast_expires ON broadcast_notifications(expires_at);
     ");
 
     // 19. Table broadcast_user_reads
