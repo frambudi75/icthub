@@ -193,6 +193,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       background: radial-gradient(circle, rgba(0, 128, 128, 0.38) 0%, transparent 70%);
       pointer-events: none;
       filter: blur(40px);
+      animation: floatOrb 12s ease-in-out infinite alternate;
+    }
+
+    @keyframes floatOrb {
+      0% {
+        transform: translate(0, 0) scale(1);
+      }
+      50% {
+        transform: translate(-30px, 40px) scale(1.12);
+      }
+      100% {
+        transform: translate(20px, 20px) scale(0.95);
+      }
     }
 
     .hero-content {
@@ -204,24 +217,63 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 0.4rem 0.85rem;
+      padding: 0.4rem 0.9rem;
       background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 999px;
       font-size: 0.8rem;
       font-weight: 600;
       color: #5eead4;
-      backdrop-filter: blur(8px);
+      backdrop-filter: blur(10px);
       margin-bottom: 1.5rem;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+      animation: heroFadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
     .hero-status-indicator {
+      position: relative;
       width: 8px;
       height: 8px;
       background: #10b981;
       border-radius: 50%;
       display: inline-block;
       flex-shrink: 0;
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
+    }
+
+    .hero-status-indicator::after {
+      content: "";
+      position: absolute;
+      inset: -3px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(16, 185, 129, 0.6);
+      animation: pulseRing 2.4s cubic-bezier(0.25, 0.1, 0.25, 1) infinite;
+    }
+
+    @keyframes pulseRing {
+      0% {
+        transform: scale(0.85);
+        opacity: 0.9;
+      }
+      60% {
+        transform: scale(1.85);
+        opacity: 0;
+      }
+      100% {
+        transform: scale(0.85);
+        opacity: 0;
+      }
+    }
+
+    @keyframes heroFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
 
     .hero-logo-box {
@@ -229,6 +281,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       align-items: center;
       gap: 14px;
       margin-bottom: 2rem;
+      animation: heroFadeIn 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both;
     }
 
     .hero-logo-img {
@@ -275,6 +328,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       border-radius: var(--radius-md, 12px);
       backdrop-filter: blur(10px);
       transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .hero-features-grid .hero-feature-card:nth-child(1) {
+      animation: heroFadeIn 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.16s both;
+    }
+
+    .hero-features-grid .hero-feature-card:nth-child(2) {
+      animation: heroFadeIn 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.26s both;
+    }
+
+    .hero-features-grid .hero-feature-card:nth-child(3) {
+      animation: heroFadeIn 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.36s both;
     }
 
     .hero-feature-card:hover {
@@ -405,6 +470,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       max-width: 420px;
       width: 100%;
       margin: auto;
+      animation: authCardIn 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes authCardIn {
+      from {
+        opacity: 0;
+        transform: translateY(18px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
 
     .auth-form-header {
@@ -441,19 +518,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       align-items: center;
       justify-content: center;
       pointer-events: none;
-      transition: color 0.2s ease;
+      transition: color 0.2s ease, transform 0.2s ease;
     }
 
     .input-with-icon {
       width: 100%;
-      min-height: 48px;
+      min-height: 50px;
       padding: 0.65rem 1rem 0.65rem 44px;
-      font-size: 0.95rem;
+      font-size: 1rem;
       background: var(--bg-main);
       border: 1.5px solid var(--border);
-      border-radius: var(--radius-md, 8px);
+      border-radius: var(--radius-md, 10px);
       color: var(--text-main);
-      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, transform 0.15s ease;
       box-sizing: border-box;
     }
 
@@ -461,16 +538,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       outline: none;
       border-color: var(--primary, #008080);
       background: var(--bg-card);
-      box-shadow: 0 0 0 3.5px rgba(0, 128, 128, 0.15);
+      box-shadow: 0 0 0 4px rgba(0, 128, 128, 0.18);
     }
 
     .input-icon-group:focus-within .input-left-icon {
       color: var(--primary, #008080);
+      transform: scale(1.08);
     }
 
     .pwd-toggle-btn {
       position: absolute;
-      right: 8px;
+      right: 6px;
       background: none;
       border: none;
       color: var(--text-subtle);
@@ -479,47 +557,92 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       display: flex;
       align-items: center;
       justify-content: center;
-      border-radius: 6px;
-      min-width: 40px;
-      min-height: 40px;
-      transition: color 0.2s ease, background 0.2s ease;
+      border-radius: 8px;
+      min-width: 42px;
+      min-height: 42px;
+      transition: color 0.2s ease, background 0.2s ease, transform 0.15s ease;
     }
 
     .pwd-toggle-btn:hover {
       color: var(--text-main);
       background: var(--bg-alt);
+      transform: scale(1.05);
     }
 
-    /* Submit Button */
+    .pwd-toggle-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Submit Button with Loading State */
     .btn-login-submit {
+      position: relative;
+      overflow: hidden;
       width: 100%;
-      min-height: 48px;
+      min-height: 50px;
       padding: 0.75rem 1.5rem;
       background: linear-gradient(135deg, #008080 0%, #0d9488 100%);
       color: #ffffff;
       border: none;
-      border-radius: var(--radius-md, 8px);
-      font-size: 0.95rem;
+      border-radius: var(--radius-md, 10px);
+      font-size: 0.98rem;
       font-weight: 700;
       letter-spacing: 0.01em;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 10px;
       box-shadow: 0 4px 14px rgba(0, 128, 128, 0.35);
-      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+      touch-action: manipulation;
+    }
+
+    .btn-login-submit::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+      transition: left 0.6s ease;
+      pointer-events: none;
     }
 
     .btn-login-submit:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 6px 20px rgba(0, 128, 128, 0.45);
-      filter: brightness(1.05);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 22px rgba(0, 128, 128, 0.45);
+      filter: brightness(1.04);
+    }
+
+    .btn-login-submit:hover::before {
+      left: 100%;
     }
 
     .btn-login-submit:active {
-      transform: translateY(0);
-      box-shadow: 0 2px 8px rgba(0, 128, 128, 0.3);
+      transform: scale(0.985);
+      box-shadow: 0 2px 8px rgba(0, 128, 128, 0.28);
+    }
+
+    .btn-login-submit.is-submitting {
+      filter: brightness(0.96);
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .login-spinner {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      border: 2.25px solid rgba(255, 255, 255, 0.35);
+      border-radius: 50%;
+      border-top-color: #ffffff;
+      animation: spin 0.75s linear infinite;
     }
 
     /* Micro Security Badges */
@@ -556,7 +679,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     /* Auth Alerts */
     .auth-alert {
       padding: 0.75rem 1rem;
-      border-radius: var(--radius-sm, 6px);
+      border-radius: var(--radius-sm, 8px);
       font-size: 0.85rem;
       font-weight: 600;
       margin-bottom: 1.25rem;
@@ -564,6 +687,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       align-items: center;
       gap: 10px;
       line-height: 1.4;
+      animation: authCardIn 0.3s ease both;
     }
 
     .auth-alert-info {
@@ -603,9 +727,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       .login-auth-pane {
         flex: 1;
         min-height: 100vh;
-        padding: 1.5rem 1.25rem 2rem 1.25rem;
+        padding: 1.25rem 1rem 1.75rem 1rem;
         justify-content: space-between;
         background: var(--bg-main);
+      }
+
+      .auth-form-wrapper {
+        max-width: 440px;
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg, 16px);
+        padding: 2rem 1.5rem 1.75rem 1.5rem;
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.06), 0 8px 10px -6px rgba(0, 0, 0, 0.03);
+        animation: authCardIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
       }
 
       .auth-mobile-header {
@@ -613,15 +747,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         flex-direction: column;
         align-items: center;
         text-align: center;
-        margin-bottom: 1.25rem;
+        margin-bottom: 1.5rem;
       }
 
       .auth-mobile-badge {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        padding: 0.3rem 0.75rem;
-        background: var(--bg-card);
+        padding: 0.35rem 0.85rem;
+        background: var(--bg-alt);
         border: 1px solid var(--border);
         border-radius: 999px;
         font-size: 0.75rem;
@@ -635,17 +769,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         max-width: 160px;
         object-fit: contain;
         margin-bottom: 0.65rem;
+        filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.08));
       }
 
       .auth-mobile-title {
-        font-size: 1.35rem;
+        font-size: 1.45rem;
         font-weight: 800;
+        letter-spacing: -0.02em;
         color: var(--text-main);
         margin: 0 0 0.25rem 0;
       }
 
       .auth-mobile-subtitle {
-        font-size: 0.8rem;
+        font-size: 0.825rem;
         color: var(--text-subtle);
         margin: 0;
       }
@@ -656,6 +792,49 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
       .auth-form-header {
         display: none;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .login-auth-pane {
+        padding: 0.85rem 0.75rem 1.5rem 0.75rem;
+      }
+
+      .auth-form-wrapper {
+        padding: 1.5rem 1.15rem 1.35rem 1.15rem;
+        border-radius: 14px;
+      }
+
+      .auth-mobile-logo {
+        height: 46px;
+      }
+
+      .auth-mobile-title {
+        font-size: 1.3rem;
+      }
+
+      .btn-login-submit {
+        min-height: 48px;
+        font-size: 0.95rem;
+      }
+
+      .auth-security-badges {
+        gap: 0.65rem;
+        font-size: 0.72rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .login-hero-pane::after,
+      .hero-status-indicator::after,
+      .hero-brand-badge,
+      .hero-logo-box,
+      .hero-features-grid .hero-feature-card,
+      .auth-form-wrapper,
+      .btn-login-submit,
+      .auth-alert {
+        animation: none !important;
+        transition: none !important;
       }
     }
   </style>
@@ -669,7 +848,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <div class="hero-content">
       <div class="hero-brand-badge">
         <span class="hero-status-indicator"></span>
-        <span>Bandara Internasional Kualanamu (KNO)</span>
+        <span>Portal Operasional Terpadu</span>
       </div>
 
       <div class="hero-logo-box">
@@ -730,7 +909,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <div class="hero-footer-meta">
       <div>
-        <strong><?= htmlspecialchars($sysCompanyName) ?></strong> &bull; Unit <?= htmlspecialchars($sysUnitName) ?>
+        <strong><?= htmlspecialchars($sysCompanyName) ?></strong>
       </div>
       <div style="display: flex; align-items: center;">
         <span class="hero-status-indicator" style="margin-right: 6px;"></span>
@@ -774,7 +953,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <div class="auth-mobile-header">
         <div class="auth-mobile-badge">
           <span class="hero-status-indicator"></span>
-          <span>Bandara Internasional Kualanamu (KNO)</span>
+          <span>Portal Operasional Terpadu</span>
         </div>
         <img src="<?= htmlspecialchars($sysAppLogo) ?>" alt="Logo Aplikasi" class="auth-mobile-logo">
         <h1 class="auth-mobile-title"><?= htmlspecialchars($sysAppTitle) ?></h1>
@@ -918,6 +1097,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         iconShow.style.display = isPwd ? 'none' : 'block';
         iconHide.style.display = isPwd ? 'block' : 'none';
       }
+    });
+  }
+
+  // Visual Submit Feedback Animation
+  const loginForm = document.getElementById('login_form');
+  const btnSubmit = document.getElementById('btn_submit_login');
+  if (loginForm && btnSubmit) {
+    loginForm.addEventListener('submit', function() {
+      btnSubmit.classList.add('is-submitting');
+      btnSubmit.innerHTML = '<span class="login-spinner" aria-hidden="true"></span><span>Memverifikasi...</span>';
     });
   }
 
