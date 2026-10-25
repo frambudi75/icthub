@@ -327,10 +327,162 @@ include __DIR__ . '/includes/header.php';
     </div>
   <?php endif; ?>
 
-  <form method="POST" action="settings" enctype="multipart/form-data" style="max-width: 980px;">
-    
-    <!-- Section 1: Identitas & Branding Sistem (Nama Aplikasi & Logo) -->
-    <div class="settings-card">
+<style>
+  .settings-nav-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.75rem;
+    position: sticky;
+    top: 60px;
+    background: var(--bg-main);
+    z-index: 100;
+    padding-top: 0.5rem;
+  }
+
+  .settings-tabs-list {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+    margin: 0;
+    flex: 1;
+  }
+
+  .settings-tabs-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .settings-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0.65rem 1.15rem;
+    border-radius: var(--radius-md, 10px);
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-subtle);
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    touch-action: manipulation;
+  }
+
+  .settings-tab-btn:hover {
+    color: var(--primary);
+    border-color: rgba(0, 128, 128, 0.4);
+    background: var(--bg-alt);
+    transform: translateY(-1px);
+  }
+
+  .settings-tab-btn.active {
+    background: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary);
+    box-shadow: 0 4px 12px rgba(0, 128, 128, 0.3);
+  }
+
+  .settings-tab-btn.active svg {
+    color: #ffffff !important;
+  }
+
+  .settings-tab-pane {
+    display: none;
+    animation: settingsFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .settings-tab-pane.active {
+    display: block;
+  }
+
+  @keyframes settingsFadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .settings-quick-save {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0.6rem 1.25rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    border-radius: var(--radius-md, 8px);
+    box-shadow: 0 4px 12px rgba(0, 128, 128, 0.25);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 900px) {
+    .settings-nav-wrapper {
+      position: static;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.75rem;
+    }
+    .settings-tabs-list {
+      width: 100%;
+    }
+    .settings-tab-btn {
+      padding: 0.55rem 0.95rem;
+      font-size: 0.8rem;
+    }
+    .settings-quick-save {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+</style>
+
+  <!-- Sticky Tabs Navigation & Quick Save -->
+  <div class="settings-nav-wrapper" style="max-width: 980px;">
+    <div class="settings-tabs-list" role="tablist">
+      <button type="button" class="settings-tab-btn active" data-target="tab-branding" role="tab">
+        <?= app_icon('image', 16) ?>
+        <span>Branding &amp; Identitas</span>
+      </button>
+      <button type="button" class="settings-tab-btn" data-target="tab-personel" role="tab">
+        <?= app_icon('briefcase', 16) ?>
+        <span>Personel &amp; Shift</span>
+      </button>
+      <button type="button" class="settings-tab-btn" data-target="tab-integrasi" role="tab">
+        <?= app_icon('message-circle', 16) ?>
+        <span>Integrasi &amp; Notifikasi</span>
+      </button>
+      <button type="button" class="settings-tab-btn" data-target="tab-kategori" role="tab">
+        <?= app_icon('tag', 16) ?>
+        <span>Master Kategori</span>
+      </button>
+    </div>
+
+    <button type="submit" form="settings_form" class="btn btn-primary settings-quick-save">
+      <?= app_icon('save', 15) ?>
+      <span>Simpan Pengaturan</span>
+    </button>
+  </div>
+
+  <form method="POST" action="settings" id="settings_form" enctype="multipart/form-data" style="max-width: 980px;">
+    <input type="hidden" name="active_tab" id="active_tab_input" value="<?= htmlspecialchars($_POST['active_tab'] ?? 'tab-branding') ?>">
+
+    <!-- ==================== TAB PANE 1: BRANDING & IDENTITAS ==================== -->
+    <div class="settings-tab-pane active" id="tab-branding">
+      
+      <!-- Section 1: Identitas & Branding Sistem (Nama Aplikasi & Logo) -->
+      <div class="settings-card">
       <div class="settings-card-header">
         <div style="display: flex; align-items: center; gap: 12px;">
           <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(0, 128, 128, 0.12); color: var(--primary); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
@@ -452,6 +604,54 @@ include __DIR__ . '/includes/header.php';
         </div>
       </div>
     </div>
+
+    <!-- Section 3: Identitas Perusahaan & Vendor -->
+    <div class="settings-card">
+      <div class="settings-card-header">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div style="width: 38px; height: 38px; border-radius: 10px; background: #e0f2fe; color: #0284c7; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <?= app_icon('building', 20) ?>
+          </div>
+          <div>
+            <h4 style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin: 0;">Identitas Unit &amp; O&amp;M Vendor</h4>
+            <p style="font-size: 0.78rem; color: var(--text-subtle); margin: 2px 0 0 0;">Kop dokumen resmi dan default vendor operasional pemeliharaan.</p>
+          </div>
+        </div>
+        <span class="cat-badge cat-monitoring" style="font-size: 0.72rem;">Kop Laporan</span>
+      </div>
+
+      <div class="settings-card-body">
+        <div class="settings-grid-2 mb-3">
+          <div>
+            <label class="form-label" style="font-size: 0.82rem; font-weight: 700; color: var(--text-main);">Nama Perusahaan / Entitas</label>
+            <div class="settings-input-group">
+              <span class="settings-input-icon"><?= app_icon('building', 16) ?></span>
+              <input type="text" name="company_name" class="form-control settings-control-iconic" value="<?= htmlspecialchars($curCompany) ?>" placeholder="Contoh: IASS SBU ICT KNO" required>
+            </div>
+          </div>
+          <div>
+            <label class="form-label" style="font-size: 0.82rem; font-weight: 700; color: var(--text-main);">Unit Kerja / Lokasi</label>
+            <div class="settings-input-group">
+              <span class="settings-input-icon"><?= app_icon('map-pin', 16) ?></span>
+              <input type="text" name="unit_name" class="form-control settings-control-iconic" value="<?= htmlspecialchars($curUnit) ?>" placeholder="Contoh: KNO" required>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="form-label" style="font-size: 0.82rem; font-weight: 700; color: var(--text-main);">Default Vendor O&amp;M</label>
+          <div class="settings-input-group">
+            <span class="settings-input-icon"><?= app_icon('briefcase', 16) ?></span>
+            <input type="text" name="default_om_vendor" class="form-control settings-control-iconic" value="<?= htmlspecialchars($curVendor) ?>" placeholder="Contoh: PT. Naer Tunas Indonesia" required>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div> <!-- END TAB PANE 1: BRANDING & IDENTITAS -->
+
+  <!-- ==================== TAB PANE 2: PERSONEL & SHIFT ==================== -->
+  <div class="settings-tab-pane" id="tab-personel">
 
     <!-- Section 2: Team Leader / Supervisor -->
     <div class="settings-card">
@@ -779,48 +979,10 @@ include __DIR__ . '/includes/header.php';
       </div>
     </div>
 
-    <!-- Section 3: Identitas Perusahaan & Vendor -->
-    <div class="settings-card">
-      <div class="settings-card-header">
-        <div style="display: flex; align-items: center; gap: 12px;">
-          <div style="width: 38px; height: 38px; border-radius: 10px; background: #e0f2fe; color: #0284c7; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-            <?= app_icon('building', 20) ?>
-          </div>
-          <div>
-            <h4 style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin: 0;">Identitas Unit &amp; O&amp;M Vendor</h4>
-            <p style="font-size: 0.78rem; color: var(--text-subtle); margin: 2px 0 0 0;">Kop dokumen resmi dan default vendor operasional pemeliharaan.</p>
-          </div>
-        </div>
-        <span class="cat-badge cat-monitoring" style="font-size: 0.72rem;">Kop Laporan</span>
-      </div>
+  </div> <!-- END TAB PANE 2: PERSONEL & SHIFT -->
 
-      <div class="settings-card-body">
-        <div class="settings-grid-2 mb-3">
-          <div>
-            <label class="form-label" style="font-size: 0.82rem; font-weight: 700; color: var(--text-main);">Nama Perusahaan / Entitas</label>
-            <div class="settings-input-group">
-              <span class="settings-input-icon"><?= app_icon('building', 16) ?></span>
-              <input type="text" name="company_name" class="form-control settings-control-iconic" value="<?= htmlspecialchars($curCompany) ?>" placeholder="Contoh: IASS SBU ICT KNO" required>
-            </div>
-          </div>
-          <div>
-            <label class="form-label" style="font-size: 0.82rem; font-weight: 700; color: var(--text-main);">Unit Kerja / Lokasi</label>
-            <div class="settings-input-group">
-              <span class="settings-input-icon"><?= app_icon('map-pin', 16) ?></span>
-              <input type="text" name="unit_name" class="form-control settings-control-iconic" value="<?= htmlspecialchars($curUnit) ?>" placeholder="Contoh: KNO" required>
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <label class="form-label" style="font-size: 0.82rem; font-weight: 700; color: var(--text-main);">Default Vendor O&amp;M</label>
-          <div class="settings-input-group">
-            <span class="settings-input-icon"><?= app_icon('briefcase', 16) ?></span>
-            <input type="text" name="default_om_vendor" class="form-control settings-control-iconic" value="<?= htmlspecialchars($curVendor) ?>" placeholder="Contoh: PT. Naer Tunas Indonesia" required>
-          </div>
-        </div>
-      </div>
-    </div>
+  <!-- ==================== TAB PANE 3: INTEGRASI & NOTIFIKASI ==================== -->
+  <div class="settings-tab-pane" id="tab-integrasi">
 
     <!-- Section 4: Notifikasi & WhatsApp -->
     <div class="settings-card">
@@ -1052,6 +1214,11 @@ include __DIR__ . '/includes/header.php';
       </div>
     </div>
 
+  </div> <!-- END TAB PANE 3: INTEGRASI & NOTIFIKASI -->
+
+  <!-- ==================== TAB PANE 4: MASTER KATEGORI ==================== -->
+  <div class="settings-tab-pane" id="tab-kategori">
+
     <!-- Section 5: Master Kategori Kegiatan Harian NOC -->
     <div class="settings-card">
       <div class="settings-card-header">
@@ -1137,6 +1304,8 @@ include __DIR__ . '/includes/header.php';
         </div>
       </div>
     </div>
+
+  </div> <!-- END TAB PANE 4: MASTER KATEGORI -->
 
     <!-- Informasi Versi & Rilis Sistem -->
     <div class="settings-card" style="background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
@@ -1408,6 +1577,78 @@ document.addEventListener('DOMContentLoaded', function() {
         }
       });
     }
+  }
+
+  // Settings Tab Switching Mechanics
+  function switchSettingsTab(tabId) {
+    var panes = document.querySelectorAll('.settings-tab-pane');
+    var btns = document.querySelectorAll('.settings-tab-btn');
+    
+    panes.forEach(function(pane) {
+      pane.classList.remove('active');
+    });
+    btns.forEach(function(btn) {
+      btn.classList.remove('active');
+    });
+    
+    var targetPane = document.getElementById(tabId);
+    var targetBtn = document.querySelector('.settings-tab-btn[data-target="' + tabId + '"]');
+    
+    if (targetPane) targetPane.classList.add('active');
+    if (targetBtn) targetBtn.classList.add('active');
+    
+    var activeTabInput = document.getElementById('active_tab_input');
+    if (activeTabInput) activeTabInput.value = tabId;
+    
+    try {
+      sessionStorage.setItem('active_settings_tab', tabId);
+      if (history.replaceState) {
+        history.replaceState(null, null, '#' + tabId);
+      }
+    } catch(e) {}
+
+    // When switching to personel tab, ensure signature pads trigger resize if needed
+    if (tabId === 'tab-personel') {
+      setTimeout(function() {
+        window.dispatchEvent(new Event('resize'));
+      }, 50);
+    }
+  }
+
+  var tabButtons = document.querySelectorAll('.settings-tab-btn');
+  tabButtons.forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+      e.preventDefault();
+      var target = this.getAttribute('data-target');
+      if (target) {
+        switchSettingsTab(target);
+      }
+    });
+  });
+
+  // Resolve initial active tab
+  var initialTab = <?= json_encode(!empty($_POST['active_tab']) ? $_POST['active_tab'] : '') ?>;
+  if (!initialTab && window.location.hash) {
+    var hash = window.location.hash.replace('#', '');
+    if (document.getElementById(hash)) {
+      initialTab = hash;
+    } else if (document.getElementById('tab-' + hash)) {
+      initialTab = 'tab-' + hash;
+    } else if (hash === 'discord_backup') {
+      initialTab = 'tab-integrasi';
+    }
+  }
+  if (!initialTab) {
+    try {
+      var saved = sessionStorage.getItem('active_settings_tab');
+      if (saved && document.getElementById(saved)) {
+        initialTab = saved;
+      }
+    } catch(e) {}
+  }
+
+  if (initialTab && document.getElementById(initialTab)) {
+    switchSettingsTab(initialTab);
   }
 });
 </script>
