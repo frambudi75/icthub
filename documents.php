@@ -891,6 +891,62 @@ include __DIR__ . '/includes/header.php';
       align-items: center;
       justify-content: center;
     }
+
+    /* Page-level Mobile Layout Enhancements */
+    .vault-hero {
+      padding: 1.15rem 1.25rem;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 1rem;
+    }
+    .vault-hero > div:last-child {
+      display: flex;
+      width: 100%;
+    }
+    .vault-hero .btn {
+      width: 100%;
+      justify-content: center;
+    }
+    .vault-stats-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+    }
+    .vault-doc-grid {
+      grid-template-columns: 1fr;
+    }
+    .vault-toolbar {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+    }
+    .vault-toolbar > div:last-child {
+      width: 100%;
+      display: flex;
+      gap: 8px;
+      justify-content: space-between;
+    }
+    #vault_category_select {
+      flex: 1;
+      min-width: 0 !important;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .vault-stats-grid {
+      grid-template-columns: 1fr;
+    }
+    .vault-stat-card {
+      padding: 0.9rem 1rem;
+    }
+    .vault-doc-actions {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .vault-btn-group {
+      width: 100%;
+      justify-content: flex-end;
+    }
   }
 
   /* Form Elements */
