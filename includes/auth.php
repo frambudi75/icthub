@@ -93,6 +93,11 @@ function start_secure_session(): void {
         return;
     }
     if (session_status() === PHP_SESSION_NONE) {
+        // Enforce strict session hardening & anti-fixation policies
+        @ini_set('session.use_strict_mode', '1');
+        @ini_set('session.use_only_cookies', '1');
+        @ini_set('session.use_trans_sid', '0');
+
         // Enforce cookie lifetime & security settings
         $isSecure = is_ssl_request();
         
@@ -283,7 +288,7 @@ function authenticate_user(string $username, string $password): array {
         return ['success' => false, 'message' => 'Akun Anda dinonaktifkan. Silakan hubungi Administrator.'];
     }
 
-    if (!password_verify($password, $user['password_hash'])) {
+    if (empty($password) || strpos($password, "\0") !== false || !password_verify($password, $user['password_hash'])) {
         log_audit_event('AUTH', 'LOGIN_FAILED', 'Gagal login: password salah untuk user ' . $username, 'user', $user['id'], $user['id'], $user['username'], $user['role']);
         try {
             require_once __DIR__ . '/discord.php';
