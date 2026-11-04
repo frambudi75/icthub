@@ -65,7 +65,10 @@ function send_discord_payload(string $webhookUrl, array $payload, ?string $fileP
         $response = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $curlError = curl_error($ch);
-        curl_close($ch);
+        if (PHP_VERSION_ID < 80000 && is_resource($ch)) {
+            @curl_close($ch);
+        }
+        unset($ch);
 
         // Discord returns 200 or 204 on success
         if ($httpCode === 200 || $httpCode === 204) {
