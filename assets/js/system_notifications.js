@@ -205,7 +205,7 @@
   }
 
   // Update Topbar Bell UI
-  function updateBellUi(unreadCount, broadcasts, canBroadcast) {
+  function updateBellUi(unreadCount, broadcasts, canBroadcast, taskReminders) {
     var badge = document.getElementById('topbar_notif_badge');
     var listContainer = document.getElementById('topbar_notif_list');
     var emptyMsg = document.getElementById('topbar_notif_empty');
@@ -222,13 +222,34 @@
     }
 
     if (listContainer) {
-      if (!broadcasts || broadcasts.length === 0) {
+      var hasBroadcasts = broadcasts && broadcasts.length > 0;
+      var hasReminders = taskReminders && taskReminders.length > 0;
+
+      if (!hasBroadcasts && !hasReminders) {
         listContainer.innerHTML = '';
         if (emptyMsg) emptyMsg.style.display = 'block';
       } else {
         if (emptyMsg) emptyMsg.style.display = 'none';
         var html = '';
-        for (var i = 0; i < broadcasts.length; i++) {
+
+        // Render Task Reminders if any
+        if (hasReminders) {
+          html += 
+            '<div class="notif-dropdown-item notif-task-reminder-item" style="background: rgba(245, 158, 11, 0.08); border-left: 3px solid #f59e0b;">' +
+              '<div class="notif-item-top">' +
+                '<span style="display:inline-flex;align-items:center;gap:4px;font-size:0.68rem;font-weight:700;color:#d97706;background:#fef3c7;padding:1px 6px;border-radius:4px;">📋 Ruang Kerja</span>' +
+                '<span class="notif-item-time">Mendekati Deadline</span>' +
+              '</div>' +
+              '<div class="notif-item-title" style="color:var(--text-main);font-size:0.82rem;">Ada ' + taskReminders.length + ' task pribadi perlu perhatian</div>' +
+              '<div style="font-size:0.75rem;color:var(--text-muted);margin:3px 0 6px;">' + escapeHtml(taskReminders[0].title) + (taskReminders.length > 1 ? ' dan ' + (taskReminders.length - 1) + ' lainnya...' : '') + '</div>' +
+              '<div class="notif-item-meta">' +
+                '<span>Target: <strong>' + escapeHtml(taskReminders[0].due_date || 'Hari ini') + '</strong></span>' +
+                '<a href="workspace" class="notif-link-btn" style="background: #f59e0b; color: #ffffff;">Buka Ruang Kerja</a>' +
+              '</div>' +
+            '</div>';
+        }
+
+        for (var i = 0; i < (broadcasts ? broadcasts.length : 0); i++) {
           var b = broadcasts[i];
           var unreadClass = b.is_read ? '' : 'is-unread';
           
@@ -285,7 +306,7 @@
         isPolling = false;
         if (!data || !data.success) return;
 
-        updateBellUi(data.unread_count, data.broadcasts, data.can_broadcast);
+        updateBellUi(data.unread_count, data.broadcasts, data.can_broadcast, data.task_reminders);
 
         // Check for undismissed notifications to pop up
         if (data.undismissed && data.undismissed.length > 0) {

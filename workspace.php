@@ -1,0 +1,868 @@
+<?php
+/**
+ * Ruang Kerja (Personal Workspace: Kanban & Calendar)
+ * IASS SBU ICT KNO
+ * 
+ * 100% Private Scoped per-user workspace.
+ * Features:
+ * - 4-Column Drag & Drop Kanban Board (To Do, In Progress, Pending, Done)
+ * - Integrated Monthly Calendar View with Indonesian National Holidays & Collective Leave (SKB 3 Menteri)
+ * - Due Date Tracking, Priority Badges, and Freeform Notes
+ * - Mobile Touch & Swipe Friendly
+ */
+
+require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/config/database.php';
+
+require_login();
+
+$page_title = 'Ruang Kerja';
+$currentUser = current_user();
+
+include __DIR__ . '/includes/header.php';
+?>
+
+<div class="container-fluid workspace-container" style="max-width: 1400px; margin: 0 auto; padding: 1.25rem 1rem;">
+  
+  <!-- 1. Header Toolbar & View Switcher -->
+  <div class="workspace-header-bar">
+    <div class="workspace-title-box">
+      <div class="workspace-badge-private">
+        <?= app_icon('lock', 12) ?>
+        <span>Private Workspace</span>
+      </div>
+      <h1 class="workspace-heading">
+        <?= app_icon('kanban', 24, '', 'var(--primary)') ?>
+        <span>Ruang Kerja Saya</span>
+      </h1>
+      <p class="workspace-subheading">Catatan tugas mandiri &amp; kalender agenda personal terintegrasi hari libur nasional.</p>
+    </div>
+
+    <div class="workspace-actions-box">
+      <!-- View Switcher Tabs -->
+      <div class="workspace-view-switch" role="tablist">
+        <button type="button" class="view-switch-btn active" id="btn_switch_kanban" onclick="switchWorkspaceView('kanban')" role="tab" aria-selected="true">
+          <?= app_icon('kanban', 15) ?>
+          <span>Papan Kanban</span>
+        </button>
+        <button type="button" class="view-switch-btn" id="btn_switch_calendar" onclick="switchWorkspaceView('calendar')" role="tab" aria-selected="false">
+          <?= app_icon('calendar', 15) ?>
+          <span>Kalender Agenda</span>
+        </button>
+      </div>
+
+      <!-- Quick Add Task Button -->
+      <button type="button" class="btn btn-primary btn-add-task-main" onclick="openTaskModal(null)">
+        <?= app_icon('plus', 16, '', '#ffffff') ?>
+        <span>+ Tambah Task</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 2. Summary Mini KPI Cards -->
+  <div class="workspace-summary-grid">
+    <div class="summary-mini-card">
+      <div class="summary-mini-icon" style="background: rgba(14, 165, 233, 0.12); color: #0284c7;">
+        <?= app_icon('list', 18) ?>
+      </div>
+      <div class="summary-mini-info">
+        <span class="summary-mini-num" id="stat_total">0</span>
+        <span class="summary-mini-lbl">Total Task</span>
+      </div>
+    </div>
+
+    <div class="summary-mini-card">
+      <div class="summary-mini-icon" style="background: rgba(0, 128, 128, 0.12); color: #008080;">
+        <?= app_icon('zap', 18) ?>
+      </div>
+      <div class="summary-mini-info">
+        <span class="summary-mini-num" id="stat_in_progress">0</span>
+        <span class="summary-mini-lbl">Sedang Dikerjakan</span>
+      </div>
+    </div>
+
+    <div class="summary-mini-card">
+      <div class="summary-mini-icon" style="background: rgba(220, 38, 38, 0.12); color: #dc2626;">
+        <?= app_icon('clock', 18) ?>
+      </div>
+      <div class="summary-mini-info">
+        <span class="summary-mini-num" id="stat_overdue" style="color: #dc2626;">0</span>
+        <span class="summary-mini-lbl">Mendekati / Lewat Deadline</span>
+      </div>
+    </div>
+
+    <div class="summary-mini-card">
+      <div class="summary-mini-icon" style="background: rgba(16, 185, 129, 0.12); color: #059669;">
+        <?= app_icon('check-circle', 18) ?>
+      </div>
+      <div class="summary-mini-info">
+        <span class="summary-mini-num" id="stat_done" style="color: #059669;">0</span>
+        <span class="summary-mini-lbl">Selesai</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. VIEW 1: KANBAN BOARD -->
+  <div id="workspace_kanban_view" class="workspace-view-content active">
+    <div class="kanban-board-container" id="kanban_board">
+      
+      <!-- Column 1: To Do -->
+      <div class="kanban-column" data-status="todo">
+        <div class="kanban-column-header col-hdr-todo">
+          <div class="col-hdr-left">
+            <span class="col-hdr-dot dot-todo"></span>
+            <span class="col-hdr-title">Rencana Kerja</span>
+            <span class="col-hdr-count" id="count_col_todo">0</span>
+          </div>
+          <button type="button" class="col-add-btn" onclick="openTaskModal(null, 'todo')" title="Tambah ke Rencana Kerja">
+            <?= app_icon('plus', 14) ?>
+          </button>
+        </div>
+        <div class="kanban-card-list" id="list_col_todo" ondragover="handleDragOver(event)" ondrop="handleDrop(event, 'todo')">
+          <!-- Cards rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Column 2: In Progress -->
+      <div class="kanban-column" data-status="in_progress">
+        <div class="kanban-column-header col-hdr-progress">
+          <div class="col-hdr-left">
+            <span class="col-hdr-dot dot-progress"></span>
+            <span class="col-hdr-title">Sedang Dikerjakan</span>
+            <span class="col-hdr-count" id="count_col_in_progress">0</span>
+          </div>
+          <button type="button" class="col-add-btn" onclick="openTaskModal(null, 'in_progress')" title="Tambah ke Sedang Dikerjakan">
+            <?= app_icon('plus', 14) ?>
+          </button>
+        </div>
+        <div class="kanban-card-list" id="list_col_in_progress" ondragover="handleDragOver(event)" ondrop="handleDrop(event, 'in_progress')">
+          <!-- Cards rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Column 3: Pending / Kendala -->
+      <div class="kanban-column" data-status="pending">
+        <div class="kanban-column-header col-hdr-pending">
+          <div class="col-hdr-left">
+            <span class="col-hdr-dot dot-pending"></span>
+            <span class="col-hdr-title">Pending / Kendala</span>
+            <span class="col-hdr-count" id="count_col_pending">0</span>
+          </div>
+          <button type="button" class="col-add-btn" onclick="openTaskModal(null, 'pending')" title="Tambah ke Pending">
+            <?= app_icon('plus', 14) ?>
+          </button>
+        </div>
+        <div class="kanban-card-list" id="list_col_pending" ondragover="handleDragOver(event)" ondrop="handleDrop(event, 'pending')">
+          <!-- Cards rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Column 4: Selesai (Done) -->
+      <div class="kanban-column" data-status="done">
+        <div class="kanban-column-header col-hdr-done">
+          <div class="col-hdr-left">
+            <span class="col-hdr-dot dot-done"></span>
+            <span class="col-hdr-title">Selesai</span>
+            <span class="col-hdr-count" id="count_col_done">0</span>
+          </div>
+          <button type="button" class="col-add-btn" onclick="openTaskModal(null, 'done')" title="Tambah ke Selesai">
+            <?= app_icon('plus', 14) ?>
+          </button>
+        </div>
+        <div class="kanban-card-list" id="list_col_done" ondragover="handleDragOver(event)" ondrop="handleDrop(event, 'done')">
+          <!-- Cards rendered by JS -->
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 4. VIEW 2: CALENDAR AGENDA -->
+  <div id="workspace_calendar_view" class="workspace-view-content" style="display: none;">
+    <div class="calendar-wrapper-card card">
+      <!-- Calendar Nav Header -->
+      <div class="calendar-nav-bar">
+        <div class="calendar-nav-left">
+          <button type="button" class="btn btn-sm btn-secondary" onclick="navCalendarMonth(-1)" title="Bulan Sebelumnya">
+            &larr; Bulan Lalu
+          </button>
+          <button type="button" class="btn btn-sm btn-secondary" onclick="navCalendarToday()" title="Lompat ke Bulan Ini">
+            Bulan Ini
+          </button>
+          <button type="button" class="btn btn-sm btn-secondary" onclick="navCalendarMonth(1)" title="Bulan Berikutnya">
+            Bulan Depan &rarr;
+          </button>
+        </div>
+
+        <div class="calendar-current-label">
+          <span id="calendar_month_label">Memuat Kalender...</span>
+        </div>
+
+        <div class="calendar-nav-right">
+          <button type="button" class="btn btn-sm btn-primary" onclick="openTaskModal(null, 'todo', currentCalendarMonth + '-01')">
+            <?= app_icon('plus', 14) ?>
+            <span>+ Task di Bulan Ini</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Legend Indicator -->
+      <div class="calendar-legend-bar">
+        <div class="legend-item">
+          <span class="legend-badge-color badge-holiday"></span>
+          <span>Hari Libur Nasional</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-badge-color badge-joint-leave"></span>
+          <span>Cuti Bersama Resmi</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-badge-color badge-personal-task"></span>
+          <span>Task Agenda Pribadi</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-badge-color badge-today-mark"></span>
+          <span>Hari Ini</span>
+        </div>
+      </div>
+
+      <!-- Calendar Table Grid -->
+      <div class="calendar-grid-container">
+        <div class="calendar-week-header">
+          <div class="week-day-title">Senin</div>
+          <div class="week-day-title">Selasa</div>
+          <div class="week-day-title">Rabu</div>
+          <div class="week-day-title">Kamis</div>
+          <div class="week-day-title">Jumat</div>
+          <div class="week-day-title week-day-weekend">Sabtu</div>
+          <div class="week-day-title week-day-weekend week-day-sunday">Minggu</div>
+        </div>
+        <div class="calendar-days-grid" id="calendar_days_grid">
+          <!-- Calendar day cells dynamically filled by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- 5. Modal: Add / Edit Task -->
+<div class="workspace-modal-backdrop" id="task_modal" style="display: none;">
+  <div class="workspace-modal-dialog">
+    <div class="workspace-modal-header">
+      <div class="workspace-modal-title">
+        <span id="task_modal_icon"><?= app_icon('edit', 18, '', 'var(--primary)') ?></span>
+        <span id="task_modal_title">Tambah Task Baru</span>
+      </div>
+      <button type="button" class="workspace-modal-close" onclick="closeTaskModal()" title="Tutup">&times;</button>
+    </div>
+
+    <form id="task_form" onsubmit="submitTaskForm(event)">
+      <input type="hidden" name="id" id="task_id" value="0">
+      
+      <div class="workspace-modal-body">
+        <!-- Title Input -->
+        <div class="form-group">
+          <label class="form-label" for="task_input_title">
+            Judul Task / Rencana <span style="color: #dc2626;">*</span>
+          </label>
+          <input type="text" class="form-control" id="task_input_title" name="title" required placeholder="Misal: Periksa kabel optik rack 4 atau susun dokumen O&M..." maxlength="255">
+        </div>
+
+        <!-- Row: Target Date & Status -->
+        <div class="form-grid" style="grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="form-group">
+            <label class="form-label" for="task_input_due_date">Tanggal Target / Deadline</label>
+            <input type="date" class="form-control" id="task_input_due_date" name="due_date">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="task_input_status">Status Kolom</label>
+            <select class="form-control" id="task_input_status" name="status">
+              <option value="todo">📝 Rencana Kerja (To Do)</option>
+              <option value="in_progress">⚡ Sedang Dikerjakan</option>
+              <option value="pending">⏳ Pending / Kendala</option>
+              <option value="done">✅ Selesai (Done)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Priority Selector -->
+        <div class="form-group">
+          <label class="form-label">Tingkat Prioritas</label>
+          <div class="task-priority-selector">
+            <label class="priority-opt">
+              <input type="radio" name="priority" value="low" id="prio_low">
+              <span class="priority-pill pill-low">Rendah</span>
+            </label>
+            <label class="priority-opt">
+              <input type="radio" name="priority" value="medium" id="prio_medium" checked>
+              <span class="priority-pill pill-medium">Sedang</span>
+            </label>
+            <label class="priority-opt">
+              <input type="radio" name="priority" value="high" id="prio_high">
+              <span class="priority-pill pill-high">Tinggi</span>
+            </label>
+            <label class="priority-opt">
+              <input type="radio" name="priority" value="urgent" id="prio_urgent">
+              <span class="priority-pill pill-urgent">🔥 Mendesak</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Freeform Notes -->
+        <div class="form-group">
+          <label class="form-label" for="task_input_notes">
+            Catatan Bebas / Detail Keterangan (Opsional)
+          </label>
+          <textarea class="form-control" id="task_input_notes" name="notes" rows="4" placeholder="Tuliskan catatan bebas, checklist langkah, nomor kontak, kendala atau detail pendukung task ini..."></textarea>
+        </div>
+      </div>
+
+      <div class="workspace-modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeTaskModal()">Batal</button>
+        <button type="button" class="btn btn-danger" id="btn_delete_task_modal" onclick="deleteCurrentTask()" style="display: none; margin-right: auto;">
+          <?= app_icon('trash', 14) ?>
+          <span>Hapus Task</span>
+        </button>
+        <button type="submit" class="btn btn-primary" id="btn_submit_task">
+          <?= app_icon('save', 15, '', '#ffffff') ?>
+          <span id="btn_submit_task_text">Simpan Task</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+// Workspace JavaScript Controller
+var currentWorkspaceView = 'kanban';
+var currentCalendarMonth = '<?= date('Y-m') ?>';
+var activeTasksData = {};
+var currentCalendarData = {};
+var draggedTaskId = null;
+
+document.addEventListener('DOMContentLoaded', function () {
+  loadKanbanTasks();
+});
+
+// View Switcher
+function switchWorkspaceView(view) {
+  currentWorkspaceView = view;
+  var btnKanban = document.getElementById('btn_switch_kanban');
+  var btnCalendar = document.getElementById('btn_switch_calendar');
+  var viewKanban = document.getElementById('workspace_kanban_view');
+  var viewCalendar = document.getElementById('workspace_calendar_view');
+
+  if (view === 'calendar') {
+    btnKanban.classList.remove('active');
+    btnKanban.setAttribute('aria-selected', 'false');
+    btnCalendar.classList.add('active');
+    btnCalendar.setAttribute('aria-selected', 'true');
+
+    viewKanban.style.display = 'none';
+    viewCalendar.style.display = 'block';
+    loadCalendarMonth(currentCalendarMonth);
+  } else {
+    btnCalendar.classList.remove('active');
+    btnCalendar.setAttribute('aria-selected', 'false');
+    btnKanban.classList.add('active');
+    btnKanban.setAttribute('aria-selected', 'true');
+
+    viewCalendar.style.display = 'none';
+    viewKanban.style.display = 'block';
+    loadKanbanTasks();
+  }
+}
+
+// 1. KANBAN CONTROLLER
+function loadKanbanTasks() {
+  fetch('api/tasks.php?action=list&t=' + Date.now())
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+      if (!data || !data.success) return;
+      activeTasksData = data.tasks || {};
+      
+      // Update Summary stats
+      if (data.stats) {
+        document.getElementById('stat_total').textContent = data.stats.total || 0;
+        document.getElementById('stat_in_progress').textContent = data.stats.in_progress || 0;
+        document.getElementById('stat_overdue').textContent = (data.stats.overdue || 0) + (data.stats.due_today || 0);
+        document.getElementById('stat_done').textContent = data.stats.done || 0;
+      }
+
+      renderKanbanColumns(activeTasksData);
+    })
+    .catch(function(err) {
+      console.error('Failed to load kanban tasks:', err);
+    });
+}
+
+function renderKanbanColumns(tasksByStatus) {
+  var statuses = ['todo', 'in_progress', 'pending', 'done'];
+  
+  statuses.forEach(function(status) {
+    var container = document.getElementById('list_col_' + status);
+    var countEl = document.getElementById('count_col_' + status);
+    var items = tasksByStatus[status] || [];
+
+    if (countEl) countEl.textContent = items.length;
+    if (!container) return;
+
+    if (items.length === 0) {
+      container.innerHTML = '<div class="kanban-empty-state"><div style="font-size: 1.5rem; opacity: 0.4;">📭</div><div>Belum ada task di kolom ini</div></div>';
+      return;
+    }
+
+    var html = '';
+    items.forEach(function(t) {
+      html += renderCardHtml(t);
+    });
+    container.innerHTML = html;
+  });
+}
+
+function renderCardHtml(task) {
+  var priorityPill = '';
+  switch(task.priority) {
+    case 'urgent':
+      priorityPill = '<span class="task-card-pill pill-urgent">🔥 Mendesak</span>';
+      break;
+    case 'high':
+      priorityPill = '<span class="task-card-pill pill-high">Tinggi</span>';
+      break;
+    case 'low':
+      priorityPill = '<span class="task-card-pill pill-low">Rendah</span>';
+      break;
+    default:
+      priorityPill = '<span class="task-card-pill pill-medium">Sedang</span>';
+  }
+
+  var duePill = '';
+  if (task.due_date) {
+    if (task.status === 'done') {
+      duePill = '<span class="task-due-badge due-done">📅 ' + escapeHtml(task.due_date) + '</span>';
+    } else if (task.is_overdue) {
+      duePill = '<span class="task-due-badge due-overdue">⚠️ Lewat: ' + escapeHtml(task.due_date) + '</span>';
+    } else if (task.is_due_today) {
+      duePill = '<span class="task-due-badge due-today">⏰ Hari Ini!</span>';
+    } else {
+      duePill = '<span class="task-due-badge due-normal">📅 ' + escapeHtml(task.due_date) + '</span>';
+    }
+  }
+
+  var notesHtml = '';
+  if (task.notes && task.notes.trim()) {
+    notesHtml = '<div class="task-card-notes">' + escapeHtml(task.notes) + '</div>';
+  }
+
+  var quickMoveHtml = '';
+  if (task.status !== 'todo') {
+    quickMoveHtml += '<button type="button" class="btn-card-quick-move" onclick="moveTaskDirect(' + task.id + ', \'todo\')" title="Pindah ke To Do">&larr; Todo</button>';
+  }
+  if (task.status !== 'in_progress') {
+    quickMoveHtml += '<button type="button" class="btn-card-quick-move" onclick="moveTaskDirect(' + task.id + ', \'in_progress\')" title="Pindah ke In Progress">⚡ Progress</button>';
+  }
+  if (task.status !== 'pending') {
+    quickMoveHtml += '<button type="button" class="btn-card-quick-move" onclick="moveTaskDirect(' + task.id + ', \'pending\')" title="Pindah ke Pending">⏳ Pending</button>';
+  }
+  if (task.status !== 'done') {
+    quickMoveHtml += '<button type="button" class="btn-card-quick-move btn-move-done" onclick="moveTaskDirect(' + task.id + ', \'done\')" title="Tandai Selesai">✅ Selesai</button>';
+  }
+
+  return (
+    '<div class="kanban-card kanban-card-' + (task.status || 'todo') + '" id="task_card_' + task.id + '" draggable="true" ondragstart="handleDragStart(event, ' + task.id + ')">' +
+      '<div class="task-card-top">' +
+        priorityPill +
+        duePill +
+      '</div>' +
+      '<div class="task-card-title" onclick="editTaskFromCard(' + task.id + ')">' + escapeHtml(task.title) + '</div>' +
+      notesHtml +
+      '<div class="task-card-footer">' +
+        '<div class="task-card-moves">' + quickMoveHtml + '</div>' +
+        '<div class="task-card-actions">' +
+          '<button type="button" class="card-btn-action" onclick="editTaskFromCard(' + task.id + ')" title="Edit Task">' +
+            '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>' +
+          '</button>' +
+          '<button type="button" class="card-btn-action btn-del" onclick="deleteTaskDirect(' + task.id + ')" title="Hapus Task">' +
+            '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path></svg>' +
+          '</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>'
+  );
+}
+
+// Drag & Drop Handlers
+function handleDragStart(e, taskId) {
+  draggedTaskId = taskId;
+  e.dataTransfer.setData('text/plain', taskId);
+  e.dataTransfer.effectAllowed = 'move';
+  var card = document.getElementById('task_card_' + taskId);
+  if (card) {
+    card.classList.add('is-dragging');
+  }
+}
+
+function handleDragOver(e) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+}
+
+function handleDrop(e, newStatus) {
+  e.preventDefault();
+  var taskId = draggedTaskId || e.dataTransfer.getData('text/plain');
+  draggedTaskId = null;
+  
+  var cards = document.querySelectorAll('.kanban-card.is-dragging');
+  cards.forEach(function(c) { c.classList.remove('is-dragging'); });
+
+  if (!taskId) return;
+  moveTaskDirect(taskId, newStatus);
+}
+
+function moveTaskDirect(taskId, newStatus) {
+  var fd = new FormData();
+  fd.append('action', 'move');
+  fd.append('id', taskId);
+  fd.append('status', newStatus);
+
+  fetch('api/tasks.php', {
+    method: 'POST',
+    body: fd
+  })
+  .then(function(res) { return res.json(); })
+  .then(function(data) {
+    if (data && data.success) {
+      loadKanbanTasks();
+    } else {
+      alert(data.message || 'Gagal memindahkan task.');
+    }
+  })
+  .catch(function(err) {
+    console.error('Error moving task:', err);
+  });
+}
+
+// 2. CALENDAR CONTROLLER
+function navCalendarMonth(delta) {
+  var parts = currentCalendarMonth.split('-');
+  var y = parseInt(parts[0], 10);
+  var m = parseInt(parts[1], 10) + delta;
+
+  if (m > 12) {
+    y += 1;
+    m = 1;
+  } else if (m < 1) {
+    y -= 1;
+    m = 12;
+  }
+
+  var newMonthStr = y + '-' + (m < 10 ? '0' + m : m);
+  loadCalendarMonth(newMonthStr);
+}
+
+function navCalendarToday() {
+  var now = new Date();
+  var y = now.getFullYear();
+  var m = now.getMonth() + 1;
+  var str = y + '-' + (m < 10 ? '0' + m : m);
+  loadCalendarMonth(str);
+}
+
+function loadCalendarMonth(monthStr) {
+  currentCalendarMonth = monthStr;
+  var labelEl = document.getElementById('calendar_month_label');
+  
+  var dateObj = new Date(monthStr + '-01T00:00:00');
+  var monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  if (labelEl) {
+    labelEl.textContent = monthNames[dateObj.getMonth()] + ' ' + dateObj.getFullYear();
+  }
+
+  fetch('api/tasks.php?action=calendar&month=' + monthStr + '&t=' + Date.now())
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+      if (!data || !data.success) return;
+      currentCalendarData = data;
+      renderCalendarGrid(monthStr, data.holidays || {}, data.tasks || {});
+    })
+    .catch(function(err) {
+      console.error('Error loading calendar:', err);
+    });
+}
+
+function renderCalendarGrid(monthStr, holidays, tasks) {
+  var grid = document.getElementById('calendar_days_grid');
+  if (!grid) return;
+
+  var parts = monthStr.split('-');
+  var year = parseInt(parts[0], 10);
+  var month = parseInt(parts[1], 10); // 1-based
+
+  var firstDayIndex = new Date(year, month - 1, 1).getDay(); // 0 is Sun, 1 is Mon
+  var daysInMonth = new Date(year, month, 0).getDate();
+  var daysInPrevMonth = new Date(year, month - 1, 0).getDate();
+
+  // Convert Sunday-first to Monday-first (0 = Monday, 6 = Sunday)
+  var shiftStart = (firstDayIndex === 0) ? 6 : (firstDayIndex - 1);
+
+  var now = new Date();
+  var todayStr = now.getFullYear() + '-' + 
+                 ((now.getMonth() + 1) < 10 ? '0' + (now.getMonth() + 1) : (now.getMonth() + 1)) + '-' +
+                 (now.getDate() < 10 ? '0' + now.getDate() : now.getDate());
+
+  var html = '';
+
+  // Prev month filler cells
+  for (var i = 0; i < shiftStart; i++) {
+    var pDay = daysInPrevMonth - shiftStart + 1 + i;
+    html += '<div class="calendar-day-cell is-other-month"><span class="day-num-ghost">' + pDay + '</span></div>';
+  }
+
+  // Active month cells
+  for (var d = 1; d <= daysInMonth; d++) {
+    var dStr = year + '-' + (month < 10 ? '0' + month : month) + '-' + (d < 10 ? '0' + d : d);
+    var isToday = (dStr === todayStr);
+
+    var dayHolidays = holidays[dStr] || [];
+    var dayTasks = tasks[dStr] || [];
+
+    var cellClasses = ['calendar-day-cell'];
+    if (isToday) cellClasses.push('is-today');
+
+    var hasNationalHoliday = false;
+    var hasJointLeave = false;
+    dayHolidays.forEach(function(h) {
+      if (h.is_joint_leave) hasJointLeave = true;
+      else hasNationalHoliday = true;
+    });
+
+    if (hasNationalHoliday) cellClasses.push('is-national-holiday');
+    else if (hasJointLeave) cellClasses.push('is-joint-leave');
+
+    // Day of week (0 = Monday, 6 = Sunday)
+    var currentDayOfWeek = (shiftStart + d - 1) % 7;
+    if (currentDayOfWeek === 6) {
+      cellClasses.push('is-sunday');
+    }
+
+    var holidayBadgesHtml = '';
+    dayHolidays.forEach(function(h) {
+      var badgeCls = h.is_joint_leave ? 'cal-badge-joint-leave' : 'cal-badge-holiday';
+      var icon = h.is_joint_leave ? '🏖️ ' : '🔴 ';
+      holidayBadgesHtml += '<div class="cal-holiday-tag ' + badgeCls + '" title="' + escapeHtml(h.name) + '">' + icon + escapeHtml(h.name) + '</div>';
+    });
+
+    var taskBadgesHtml = '';
+    dayTasks.forEach(function(t) {
+      var doneCls = (t.status === 'done') ? 'cal-task-done' : '';
+      var prioIcon = (t.priority === 'urgent') ? '🔥 ' : '';
+      taskBadgesHtml += 
+        '<div class="cal-task-pill ' + doneCls + ' prio-' + t.priority + '" onclick="editTaskById(' + t.id + ', event)" title="' + escapeHtml(t.title) + '">' +
+          prioIcon + escapeHtml(t.title) +
+        '</div>';
+    });
+
+    html += 
+      '<div class="' + cellClasses.join(' ') + '" onclick="quickAddDayTask(\'' + dStr + '\', event)">' +
+        '<div class="cal-day-header">' +
+          '<span class="cal-day-number ' + (isToday ? 'today-pill' : '') + '">' + d + '</span>' +
+          '<button type="button" class="cal-day-add-btn" title="Tambah task pada tanggal ini" onclick="quickAddDayTask(\'' + dStr + '\', event)">+</button>' +
+        '</div>' +
+        '<div class="cal-day-body">' +
+          holidayBadgesHtml +
+          taskBadgesHtml +
+        '</div>' +
+      '</div>';
+  }
+
+  // Next month filler cells to complete the 7-column grid
+  var totalCells = shiftStart + daysInMonth;
+  var trailingCells = (7 - (totalCells % 7)) % 7;
+  for (var k = 1; k <= trailingCells; k++) {
+    html += '<div class="calendar-day-cell is-other-month"><span class="day-num-ghost">' + k + '</span></div>';
+  }
+
+  grid.innerHTML = html;
+}
+
+function quickAddDayTask(dateStr, e) {
+  if (e && e.target && (e.target.classList.contains('cal-task-pill') || e.target.closest('.cal-task-pill'))) {
+    return; // Don't trigger add modal if clicking on task pill
+  }
+  openTaskModal(null, 'todo', dateStr);
+}
+
+// 3. TASK MODAL CONTROLLER
+function openTaskModal(task, defaultStatus, defaultDueDate) {
+  var modal = document.getElementById('task_modal');
+  var titleEl = document.getElementById('task_modal_title');
+  var form = document.getElementById('task_form');
+  var btnDel = document.getElementById('btn_delete_task_modal');
+  var submitText = document.getElementById('btn_submit_task_text');
+
+  form.reset();
+
+  if (task) {
+    titleEl.textContent = 'Edit Task';
+    submitText.textContent = 'Simpan Perubahan';
+    document.getElementById('task_id').value = task.id;
+    document.getElementById('task_input_title').value = task.title || '';
+    document.getElementById('task_input_notes').value = task.notes || '';
+    document.getElementById('task_input_status').value = task.status || 'todo';
+    document.getElementById('task_input_due_date').value = task.due_date || '';
+
+    var prioRadio = document.getElementById('prio_' + (task.priority || 'medium'));
+    if (prioRadio) prioRadio.checked = true;
+
+    btnDel.style.display = 'inline-flex';
+  } else {
+    titleEl.textContent = 'Tambah Task Baru';
+    submitText.textContent = 'Tambah Task';
+    document.getElementById('task_id').value = '0';
+    document.getElementById('task_input_status').value = defaultStatus || 'todo';
+    document.getElementById('task_input_due_date').value = defaultDueDate || '';
+    document.getElementById('prio_medium').checked = true;
+    btnDel.style.display = 'none';
+  }
+
+  modal.style.display = 'flex';
+  setTimeout(function() {
+    document.getElementById('task_input_title').focus();
+  }, 100);
+}
+
+function closeTaskModal() {
+  document.getElementById('task_modal').style.display = 'none';
+}
+
+function editTaskFromCard(taskId) {
+  var found = null;
+  var statuses = ['todo', 'in_progress', 'pending', 'done'];
+  for (var s = 0; s < statuses.length; s++) {
+    var list = activeTasksData[statuses[s]] || [];
+    for (var i = 0; i < list.length; i++) {
+      if (parseInt(list[i].id, 10) === parseInt(taskId, 10)) {
+        found = list[i];
+        break;
+      }
+    }
+    if (found) break;
+  }
+  if (found) {
+    openTaskModal(found);
+  }
+}
+
+function editTaskById(taskId, e) {
+  if (e) e.stopPropagation();
+  // Find in calendar tasks
+  var found = null;
+  if (currentCalendarData && currentCalendarData.tasks) {
+    for (var d in currentCalendarData.tasks) {
+      var arr = currentCalendarData.tasks[d];
+      for (var i = 0; i < arr.length; i++) {
+        if (parseInt(arr[i].id, 10) === parseInt(taskId, 10)) {
+          found = arr[i];
+          break;
+        }
+      }
+      if (found) break;
+    }
+  }
+
+  if (found) {
+    openTaskModal(found);
+  } else {
+    // Fallback: search in activeTasksData
+    editTaskFromCard(taskId);
+  }
+}
+
+function submitTaskForm(e) {
+  e.preventDefault();
+  var form = document.getElementById('task_form');
+  var fd = new FormData(form);
+  fd.append('action', 'save');
+
+  var btnSubmit = document.getElementById('btn_submit_task');
+  btnSubmit.disabled = true;
+
+  fetch('api/tasks.php', {
+    method: 'POST',
+    body: fd
+  })
+  .then(function(res) { return res.json(); })
+  .then(function(data) {
+    btnSubmit.disabled = false;
+    if (data && data.success) {
+      closeTaskModal();
+      if (currentWorkspaceView === 'calendar') {
+        loadCalendarMonth(currentCalendarMonth);
+      } else {
+        loadKanbanTasks();
+      }
+    } else {
+      alert(data.message || 'Gagal menyimpan task.');
+    }
+  })
+  .catch(function(err) {
+    btnSubmit.disabled = false;
+    alert('Terjadi kesalahan jaringan.');
+  });
+}
+
+function deleteCurrentTask() {
+  var id = document.getElementById('task_id').value;
+  if (!id || id === '0') return;
+  if (!confirm('Apakah Anda yakin ingin menghapus task ini?')) return;
+
+  deleteTaskDirect(id, function() {
+    closeTaskModal();
+  });
+}
+
+function deleteTaskDirect(taskId, callback) {
+  if (!confirm('Hapus task ini secara permanen?')) return;
+
+  var fd = new FormData();
+  fd.append('action', 'delete');
+  fd.append('id', taskId);
+
+  fetch('api/tasks.php', {
+    method: 'POST',
+    body: fd
+  })
+  .then(function(res) { return res.json(); })
+  .then(function(data) {
+    if (data && data.success) {
+      if (callback) callback();
+      if (currentWorkspaceView === 'calendar') {
+        loadCalendarMonth(currentCalendarMonth);
+      } else {
+        loadKanbanTasks();
+      }
+    } else {
+      alert(data.message || 'Gagal menghapus task.');
+    }
+  })
+  .catch(function(err) {
+    alert('Terjadi kesalahan jaringan saat menghapus.');
+  });
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+</script>
+
+<?php
+include __DIR__ . '/includes/footer.php';
+?>

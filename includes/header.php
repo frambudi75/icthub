@@ -213,10 +213,17 @@ $sysAppLogo = get_system_setting('app_logo_path', 'assets/img/logo_ias.png?v=3')
         </ul>
       </div>
 
-      <!-- Section 3: Dokumen & Berkas -->
+      <!-- Section 3: Produktivitas & Berkas -->
       <div>
-        <div class="sidebar-group-title">Dokumen &amp; Berkas</div>
+        <div class="sidebar-group-title">Produktivitas</div>
         <ul class="sidebar-nav-list">
+          <li>
+            <a href="workspace" class="sidebar-nav-item <?= ($curPage === 'workspace.php') ? 'active' : '' ?>" title="Ruang Kerja: Papan Kanban &amp; Kalender Agenda Pribadi">
+              <span class="sidebar-nav-icon"><?= app_icon('kanban', 18) ?></span>
+              <span>Ruang Kerja</span>
+              <span class="sidebar-nav-badge" style="background: rgba(139, 92, 246, 0.15); color: #7c3aed; border: 1px solid rgba(139, 92, 246, 0.3);">Private</span>
+            </a>
+          </li>
           <li>
             <a href="documents" class="sidebar-nav-item <?= ($curPage === 'documents.php') ? 'active' : '' ?>" title="Brankas Dokumen Pribadi &amp; Berbagi">
               <span class="sidebar-nav-icon"><?= app_icon('folder', 18) ?></span>

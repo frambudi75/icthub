@@ -147,9 +147,31 @@ try {
                 }
             }
 
+            // Check personal task reminders (due today or overdue)
+            $taskReminders = [];
+            $taskRemindersCount = 0;
+            try {
+                $tomorrow = date('Y-m-d', strtotime('+1 day'));
+                $trStmt = $pdo->prepare("
+                    SELECT id, title, priority, due_date
+                    FROM personal_tasks
+                    WHERE user_id = ? AND status != 'done' AND due_date IS NOT NULL AND due_date <= ?
+                    ORDER BY due_date ASC, priority DESC
+                    LIMIT 5
+                ");
+                $trStmt->execute([$userId, $tomorrow]);
+                $taskReminders = $trStmt->fetchAll(PDO::FETCH_ASSOC);
+                $taskRemindersCount = count($taskReminders);
+            } catch (Exception $eTr) {}
+
+            $totalBadge = $unreadCount + ($taskRemindersCount > 0 ? 1 : 0);
+
             json_exit([
                 'success' => true,
-                'unread_count' => $unreadCount,
+                'unread_count' => $totalBadge,
+                'broadcast_unread_count' => $unreadCount,
+                'task_reminders_count' => $taskRemindersCount,
+                'task_reminders' => $taskReminders,
                 'broadcasts' => $broadcasts,
                 'undismissed' => $undismissed,
                 'can_broadcast' => $isSuperAdmin

@@ -173,7 +173,9 @@ function auto_repair_database(PDO $pdo, bool $forceCheck = false): array {
         'audit_logs',
         'kpi_evaluations',
         'broadcast_notifications',
-        'broadcast_user_reads'
+        'broadcast_user_reads',
+        'personal_tasks',
+        'national_holidays'
     ];
 
     $report = [
@@ -789,10 +791,43 @@ function init_mysql_schema(PDO $pdo) {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
 
+    // 19. Table personal_tasks (Private Workspace Kanban & Calendar)
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS personal_tasks (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            user_id INT NOT NULL,
+            title VARCHAR(255) NOT NULL,
+            notes TEXT NULL,
+            status VARCHAR(30) NOT NULL DEFAULT 'todo',
+            priority VARCHAR(20) NOT NULL DEFAULT 'medium',
+            due_date DATE NULL,
+            position INT NOT NULL DEFAULT 0,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            completed_at DATETIME NULL,
+            INDEX idx_task_user_status (user_id, status),
+            INDEX idx_task_user_due (user_id, due_date),
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    // 20. Table national_holidays (Indonesian National Holidays & Collective Leave)
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS national_holidays (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            holiday_date DATE NOT NULL UNIQUE,
+            holiday_name VARCHAR(255) NOT NULL,
+            is_joint_leave TINYINT(1) NOT NULL DEFAULT 0,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_holiday_date (holiday_date)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
     seed_default_sites_if_empty($pdo);
     seed_default_users_if_empty($pdo);
     seed_default_operators_if_empty($pdo);
     seed_default_settings_if_empty($pdo);
+    seed_default_national_holidays_if_empty($pdo);
 
     try {
         $pdo->exec("SET FOREIGN_KEY_CHECKS = 1;");
@@ -1177,10 +1212,43 @@ function init_sqlite_schema(PDO $pdo, bool $isNew = false) {
         CREATE UNIQUE INDEX IF NOT EXISTS idx_unique_user_broadcast ON broadcast_user_reads(user_id, broadcast_id);
     ");
 
+    // 20. Table personal_tasks (Private Workspace Kanban & Calendar)
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS personal_tasks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            title TEXT NOT NULL,
+            notes TEXT,
+            status TEXT NOT NULL DEFAULT 'todo',
+            priority TEXT NOT NULL DEFAULT 'medium',
+            due_date TEXT,
+            position INTEGER NOT NULL DEFAULT 0,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            completed_at DATETIME NULL,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_task_user_status ON personal_tasks(user_id, status);
+        CREATE INDEX IF NOT EXISTS idx_task_user_due ON personal_tasks(user_id, due_date);
+    ");
+
+    // 21. Table national_holidays (Indonesian National Holidays & Collective Leave)
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS national_holidays (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            holiday_date TEXT NOT NULL UNIQUE,
+            holiday_name TEXT NOT NULL,
+            is_joint_leave INTEGER NOT NULL DEFAULT 0,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS idx_holiday_date ON national_holidays(holiday_date);
+    ");
+
     seed_default_sites_if_empty($pdo);
     seed_default_users_if_empty($pdo);
     seed_default_operators_if_empty($pdo);
     seed_default_settings_if_empty($pdo);
+    seed_default_national_holidays_if_empty($pdo);
 }
 
 /**
@@ -1377,6 +1445,106 @@ function seed_default_settings_if_empty(PDO $pdo) {
     } catch (Exception $e) {
         // Table not ready or initialized
     }
+}
+
+/**
+ * Seed Indonesian National Holidays & Collective Leave (SKB 3 Menteri)
+ */
+function seed_default_national_holidays_if_empty(PDO $pdo) {
+    try {
+        $count = $pdo->query("SELECT COUNT(*) FROM national_holidays")->fetchColumn();
+        if ($count > 0) {
+            return;
+        }
+
+        $holidays = [
+            // 2025
+            ['2025-01-01', 'Tahun Baru 2025 Masehi', 0],
+            ['2025-01-27', 'Isra Mi\'raj Nabi Muhammad SAW', 0],
+            ['2025-01-28', 'Cuti Bersama Tahun Baru Imlek', 1],
+            ['2025-01-29', 'Tahun Baru Imlek 2576 Kongzili', 0],
+            ['2025-03-28', 'Cuti Bersama Hari Suci Nyepi', 1],
+            ['2025-03-29', 'Hari Suci Nyepi (Tahun Baru Saka 1947)', 0],
+            ['2025-03-31', 'Hari Raya Idul Fitri 1446 H', 0],
+            ['2025-04-01', 'Hari Raya Idul Fitri 1446 H', 0],
+            ['2025-04-02', 'Cuti Bersama Idul Fitri 1446 H', 1],
+            ['2025-04-03', 'Cuti Bersama Idul Fitri 1446 H', 1],
+            ['2025-04-04', 'Cuti Bersama Idul Fitri 1446 H', 1],
+            ['2025-04-07', 'Cuti Bersama Idul Fitri 1446 H', 1],
+            ['2025-04-18', 'Wafat Yesus Kristus', 0],
+            ['2025-04-20', 'Hari Paskah', 0],
+            ['2025-05-01', 'Hari Buruh Internasional', 0],
+            ['2025-05-12', 'Hari Raya Waisak 2569 BE', 0],
+            ['2025-05-13', 'Cuti Bersama Hari Raya Waisak', 1],
+            ['2025-05-29', 'Kenaikan Yesus Kristus', 0],
+            ['2025-05-30', 'Cuti Bersama Kenaikan Yesus Kristus', 1],
+            ['2025-06-01', 'Hari Lahir Pancasila', 0],
+            ['2025-06-06', 'Hari Raya Idul Adha 1446 H', 0],
+            ['2025-06-09', 'Cuti Bersama Idul Adha 1446 H', 1],
+            ['2025-06-27', '1 Muharam Tahun Baru Islam 1447 H', 0],
+            ['2025-08-17', 'Proklamasi Kemerdekaan RI', 0],
+            ['2025-09-05', 'Maulid Nabi Muhammad SAW', 0],
+            ['2025-12-25', 'Hari Raya Natal', 0],
+            ['2025-12-26', 'Cuti Bersama Hari Raya Natal', 1],
+
+            // 2026
+            ['2026-01-01', 'Tahun Baru 2026 Masehi', 0],
+            ['2026-01-16', 'Isra Mi\'raj Nabi Muhammad SAW', 0],
+            ['2026-02-16', 'Cuti Bersama Tahun Baru Imlek', 1],
+            ['2026-02-17', 'Tahun Baru Imlek 2577 Kongzili', 0],
+            ['2026-03-19', 'Cuti Bersama Hari Suci Nyepi', 1],
+            ['2026-03-20', 'Hari Suci Nyepi (Tahun Baru Saka 1948)', 0],
+            ['2026-03-21', 'Hari Raya Idul Fitri 1447 H', 0],
+            ['2026-03-22', 'Hari Raya Idul Fitri 1447 H', 0],
+            ['2026-03-23', 'Cuti Bersama Idul Fitri 1447 H', 1],
+            ['2026-03-24', 'Cuti Bersama Idul Fitri 1447 H', 1],
+            ['2026-03-25', 'Cuti Bersama Idul Fitri 1447 H', 1],
+            ['2026-04-03', 'Wafat Yesus Kristus (Jumat Agung)', 0],
+            ['2026-04-05', 'Kebangkitan Yesus Kristus (Paskah)', 0],
+            ['2026-05-01', 'Hari Buruh Internasional', 0],
+            ['2026-05-14', 'Kenaikan Yesus Kristus', 0],
+            ['2026-05-15', 'Cuti Bersama Kenaikan Yesus Kristus', 1],
+            ['2026-05-27', 'Hari Raya Idul Adha 1447 H', 0],
+            ['2026-05-28', 'Cuti Bersama Idul Adha 1447 H', 1],
+            ['2026-05-31', 'Hari Raya Waisak 2570 BE', 0],
+            ['2026-06-01', 'Hari Lahir Pancasila', 0],
+            ['2026-06-02', 'Cuti Bersama Hari Raya Waisak', 1],
+            ['2026-06-16', 'Tahun Baru Islam 1448 H', 0],
+            ['2026-08-17', 'Hari Kemerdekaan RI (HUT ke-81)', 0],
+            ['2026-08-25', 'Maulid Nabi Muhammad SAW', 0],
+            ['2026-12-24', 'Cuti Bersama Hari Raya Natal', 1],
+            ['2026-12-25', 'Hari Raya Natal', 0],
+
+            // 2027
+            ['2027-01-01', 'Tahun Baru 2027 Masehi', 0],
+            ['2027-01-06', 'Isra Mi\'raj Nabi Muhammad SAW', 0],
+            ['2027-02-06', 'Tahun Baru Imlek 2578 Kongzili', 0],
+            ['2027-03-09', 'Hari Suci Nyepi (Tahun Baru Saka 1949)', 0],
+            ['2027-03-10', 'Hari Raya Idul Fitri 1448 H', 0],
+            ['2027-03-11', 'Hari Raya Idul Fitri 1448 H', 0],
+            ['2027-03-26', 'Wafat Yesus Kristus', 0],
+            ['2027-05-01', 'Hari Buruh Internasional', 0],
+            ['2027-05-06', 'Kenaikan Yesus Kristus', 0],
+            ['2027-05-17', 'Hari Raya Idul Adha 1448 H', 0],
+            ['2027-05-20', 'Hari Raya Waisak 2571 BE', 0],
+            ['2027-06-01', 'Hari Lahir Pancasila', 0],
+            ['2027-06-06', 'Tahun Baru Islam 1449 H', 0],
+            ['2027-08-15', 'Maulid Nabi Muhammad SAW', 0],
+            ['2027-08-17', 'Hari Kemerdekaan RI (HUT ke-82)', 0],
+            ['2027-12-25', 'Hari Raya Natal', 0]
+        ];
+
+        $driver = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+        if ($driver === 'sqlite') {
+            $stmt = $pdo->prepare("INSERT OR IGNORE INTO national_holidays (holiday_date, holiday_name, is_joint_leave) VALUES (?, ?, ?)");
+        } else {
+            $stmt = $pdo->prepare("INSERT IGNORE INTO national_holidays (holiday_date, holiday_name, is_joint_leave) VALUES (?, ?, ?)");
+        }
+
+        foreach ($holidays as $h) {
+            $stmt->execute($h);
+        }
+    } catch (Exception $e) {}
 }
 
 require_once __DIR__ . '/../includes/icons.php';
