@@ -32,7 +32,7 @@ $categoriesList = $catStmt ? $catStmt->fetchAll(PDO::FETCH_ASSOC) : [];
 require_once __DIR__ . '/includes/header.php';
 ?>
 
-<div class="content-container">
+<div class="inv-page-container">
 
   <!-- 1. Page Header & Actions Toolbar -->
   <div class="inventory-header-bar">
@@ -730,6 +730,18 @@ require_once __DIR__ . '/includes/header.php';
 <!-- CSS STYLES FOR INVENTORY MODULE (Native Anti-Slop System)                 -->
 <!-- ========================================================================= -->
 <style>
+/* 0. Outer Page Container */
+.inv-page-container {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 1.5rem 1.75rem 2.5rem 1.75rem;
+}
+@media (max-width: 768px) {
+  .inv-page-container {
+    padding: 1rem 1rem 2rem 1rem;
+  }
+}
+
 /* 1. Header Toolbar */
 .inventory-header-bar {
   display: flex;
