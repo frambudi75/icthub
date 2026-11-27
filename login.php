@@ -397,7 +397,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     /* Right Auth Pane with Indonesian Melayu Deli Songket Motif Watermark */
     .login-auth-pane {
       flex: 0.95;
-      background: var(--bg-card);
+      background: var(--bg-alt);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -406,36 +406,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       overflow: hidden;
     }
 
-    /* Subtle Cultural Motif Watermark Layer */
+    /* Cultural Motif Watermark Layer (Clearly Visible & Refined) */
     .login-auth-pane::before {
       content: "";
       position: absolute;
       inset: 0;
       pointer-events: none;
       z-index: 1;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cg fill='none' stroke='%23008080' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M30 0 L60 30 L30 60 L0 30 Z' opacity='0.6'/%3E%3Cpath d='M30 10 L50 30 L30 50 L10 30 Z' opacity='0.8'/%3E%3Cpath d='M30 18 L34 26 L42 30 L34 34 L30 42 L26 34 L18 30 L26 26 Z'/%3E%3Ccircle cx='30' cy='30' r='2.5' fill='%23008080'/%3E%3Cpath d='M0 0 L10 10 M60 0 L50 10 M60 60 L50 50 M0 60 L10 50' opacity='0.5'/%3E%3Cpath d='M30 0 L30 6 M0 30 L6 30 M60 30 L54 30 M30 60 L30 54' opacity='0.7'/%3E%3Ccircle cx='30' cy='14' r='1.5' fill='%23008080'/%3E%3Ccircle cx='30' cy='46' r='1.5' fill='%23008080'/%3E%3Ccircle cx='14' cy='30' r='1.5' fill='%23008080'/%3E%3Ccircle cx='46' cy='30' r='1.5' fill='%23008080'/%3E%3C/g%3E%3C/svg%3E");
-      background-size: 56px 56px;
-      opacity: 0.058;
-      mask-image: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0.85) 65%, rgba(0, 0, 0, 1) 100%);
-      -webkit-mask-image: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0.85) 65%, rgba(0, 0, 0, 1) 100%);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cg fill='none' stroke='%23008080' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M30 0 L60 30 L30 60 L0 30 Z' opacity='0.75'/%3E%3Cpath d='M30 10 L50 30 L30 50 L10 30 Z' opacity='0.85'/%3E%3Cpath d='M30 18 L34 26 L42 30 L34 34 L30 42 L26 34 L18 30 L26 26 Z'/%3E%3Ccircle cx='30' cy='30' r='2.5' fill='%23008080'/%3E%3Cpath d='M0 0 L10 10 M60 0 L50 10 M60 60 L50 50 M0 60 L10 50' opacity='0.6'/%3E%3Cpath d='M30 0 L30 6 M0 30 L6 30 M60 30 L54 30 M30 60 L30 54' opacity='0.8'/%3E%3Ccircle cx='30' cy='14' r='1.5' fill='%23008080'/%3E%3Ccircle cx='30' cy='46' r='1.5' fill='%23008080'/%3E%3Ccircle cx='14' cy='30' r='1.5' fill='%23008080'/%3E%3Ccircle cx='46' cy='30' r='1.5' fill='%23008080'/%3E%3C/g%3E%3C/svg%3E");
+      background-size: 58px 58px;
+      opacity: 0.18;
       transition: opacity 0.3s ease;
     }
 
+    [data-theme="dark"] .login-auth-pane {
+      background: #091319;
+    }
+
     [data-theme="dark"] .login-auth-pane::before {
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cg fill='none' stroke='%235eead4' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M30 0 L60 30 L30 60 L0 30 Z' opacity='0.6'/%3E%3Cpath d='M30 10 L50 30 L30 50 L10 30 Z' opacity='0.8'/%3E%3Cpath d='M30 18 L34 26 L42 30 L34 34 L30 42 L26 34 L18 30 L26 26 Z'/%3E%3Ccircle cx='30' cy='30' r='2.5' fill='%235eead4'/%3E%3Cpath d='M0 0 L10 10 M60 0 L50 10 M60 60 L50 50 M0 60 L10 50' opacity='0.5'/%3E%3Cpath d='M30 0 L30 6 M0 30 L6 30 M60 30 L54 30 M30 60 L30 54' opacity='0.7'/%3E%3Ccircle cx='30' cy='14' r='1.5' fill='%235eead4'/%3E%3Ccircle cx='30' cy='46' r='1.5' fill='%235eead4'/%3E%3Ccircle cx='14' cy='30' r='1.5' fill='%235eead4'/%3E%3Ccircle cx='46' cy='30' r='1.5' fill='%235eead4'/%3E%3C/g%3E%3C/svg%3E");
-      opacity: 0.075;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cg fill='none' stroke='%235eead4' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M30 0 L60 30 L30 60 L0 30 Z' opacity='0.75'/%3E%3Cpath d='M30 10 L50 30 L30 50 L10 30 Z' opacity='0.85'/%3E%3Cpath d='M30 18 L34 26 L42 30 L34 34 L30 42 L26 34 L18 30 L26 26 Z'/%3E%3Ccircle cx='30' cy='30' r='2.5' fill='%235eead4'/%3E%3Cpath d='M0 0 L10 10 M60 0 L50 10 M60 60 L50 50 M0 60 L10 50' opacity='0.6'/%3E%3Cpath d='M30 0 L30 6 M0 30 L6 30 M60 30 L54 30 M30 60 L30 54' opacity='0.8'/%3E%3Ccircle cx='30' cy='14' r='1.5' fill='%235eead4'/%3E%3Ccircle cx='30' cy='46' r='1.5' fill='%235eead4'/%3E%3Ccircle cx='14' cy='30' r='1.5' fill='%235eead4'/%3E%3Ccircle cx='46' cy='30' r='1.5' fill='%235eead4'/%3E%3C/g%3E%3C/svg%3E");
+      opacity: 0.20;
     }
 
     /* Ambient Corner Accent Glow */
     .login-auth-pane::after {
       content: "";
       position: absolute;
-      bottom: -120px;
-      right: -120px;
+      bottom: -100px;
+      right: -100px;
       width: 320px;
       height: 320px;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(0, 128, 128, 0.08) 0%, transparent 70%);
+      background: radial-gradient(circle, rgba(0, 128, 128, 0.14) 0%, transparent 70%);
       pointer-events: none;
       filter: blur(40px);
       z-index: 1;
@@ -510,9 +512,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     .auth-form-wrapper {
-      max-width: 420px;
+      max-width: 440px;
       width: 100%;
       margin: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 2.25rem 2.5rem;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.05);
       animation: authCardIn 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
