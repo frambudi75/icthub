@@ -2238,8 +2238,9 @@ function openUpdateStatusModalDirect(assetId) {
 
 function openUpdateStatusModalFromDetail() {
   if (!activeDetailAsset) return;
+  const targetAsset = activeDetailAsset;
   closeAssetDetailModal();
-  openUpdateStatusModalWithAsset(activeDetailAsset);
+  openUpdateStatusModalWithAsset(targetAsset);
 }
 
 function openUpdateStatusModalWithAsset(a) {
