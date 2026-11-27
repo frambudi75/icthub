@@ -156,6 +156,7 @@ function current_user(): ?array {
         'username' => $_SESSION['username'] ?? '',
         'full_name' => $_SESSION['full_name'] ?? '',
         'role' => $_SESSION['user_role'] ?? 'user',
+        'avatar_path' => $_SESSION['avatar_path'] ?? null,
         'login_time' => $_SESSION['login_time'] ?? 0
     ];
 }
@@ -305,6 +306,7 @@ function authenticate_user(string $username, string $password): array {
     $_SESSION['username'] = $user['username'];
     $_SESSION['full_name'] = $user['full_name'];
     $_SESSION['user_role'] = $user['role'];
+    $_SESSION['avatar_path'] = $user['avatar_path'] ?? null;
     $_SESSION['login_time'] = time();
     $_SESSION['last_activity'] = time();
 

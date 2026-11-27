@@ -335,9 +335,18 @@ $sysAppLogo = get_system_setting('app_logo_path', 'assets/img/logo_ias.png?v=3')
 
     <!-- Sidebar Bottom User Profile & Preferences -->
     <div class="sidebar-footer">
+      <?php
+        $hdrAvatarPath = $currentUser['avatar_path'] ?? '';
+        $hdrHasAvatar = !empty($hdrAvatarPath) && file_exists(__DIR__ . '/../' . $hdrAvatarPath);
+        $hdrAvatarUrl = $hdrHasAvatar ? (get_app_base_url() . htmlspecialchars($hdrAvatarPath) . '?v=' . @filemtime(__DIR__ . '/../' . $hdrAvatarPath)) : '';
+      ?>
       <a href="profile" class="sidebar-user-card" title="Buka Profil Saya & Ganti Password" style="text-decoration: none; display: flex; align-items: center; gap: 10px; cursor: pointer; transition: background 0.2s ease;">
-        <div class="sidebar-user-avatar">
-          <?= strtoupper(substr($currentUser['username'] ?? 'U', 0, 2)) ?>
+        <div class="sidebar-user-avatar" style="overflow: hidden;">
+          <?php if ($hdrHasAvatar): ?>
+            <img src="<?= $hdrAvatarUrl ?>" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block;">
+          <?php else: ?>
+            <?= strtoupper(substr($currentUser['username'] ?? 'U', 0, 2)) ?>
+          <?php endif; ?>
         </div>
         <div class="sidebar-user-info" style="flex: 1; min-width: 0;">
           <span class="sidebar-user-name" style="display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><?= htmlspecialchars($currentUser['full_name'] ?? $currentUser['username'] ?? 'User') ?></span>
@@ -425,8 +434,12 @@ $sysAppLogo = get_system_setting('app_logo_path', 'assets/img/logo_ias.png?v=3')
         </div>
 
         <a href="<?= get_app_base_url() ?>profile" class="topbar-user-badge" title="Profil Saya (<?= htmlspecialchars($currentUser['full_name'] ?? $currentUser['username'] ?? 'User') ?>)">
-          <span class="topbar-user-avatar">
-            <?= strtoupper(substr($currentUser['username'] ?? 'U', 0, 2)) ?>
+          <span class="topbar-user-avatar" style="overflow: hidden;">
+            <?php if ($hdrHasAvatar): ?>
+              <img src="<?= $hdrAvatarUrl ?>" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block;">
+            <?php else: ?>
+              <?= strtoupper(substr($currentUser['username'] ?? 'U', 0, 2)) ?>
+            <?php endif; ?>
           </span>
           <span class="topbar-user-name" style="max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
             <?= htmlspecialchars($currentUser['username'] ?? 'User') ?>

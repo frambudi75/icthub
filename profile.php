@@ -153,6 +153,75 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             $successMsg = 'Tanda tangan digital Anda telah dihapus.';
         }
     }
+
+    // 5. UNGGAH / GANTI FOTO PROFIL KUSTOM
+    elseif ($action === 'update_avatar') {
+        $activeTab = 'info';
+        if (!isset($_FILES['avatar_file']) || $_FILES['avatar_file']['error'] !== UPLOAD_ERR_OK) {
+            $errorMsg = 'Silakan pilih file gambar yang valid (JPG, PNG, atau WebP).';
+        } else {
+            $file = $_FILES['avatar_file'];
+            $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+            $allowed = ['jpg', 'jpeg', 'png', 'webp'];
+            if (!in_array($ext, $allowed, true)) {
+                $errorMsg = 'Format foto tidak didukung. Gunakan JPG, PNG, atau WebP.';
+            } elseif ($file['size'] > 3 * 1024 * 1024) {
+                $errorMsg = 'Ukuran foto maksimal 3 MB.';
+            } else {
+                $avatarDir = __DIR__ . '/uploads/avatars';
+                if (!is_dir($avatarDir)) {
+                    @mkdir($avatarDir, 0777, true);
+                }
+
+                $fileName = 'avatar_' . $userId . '_' . time() . '.' . $ext;
+                $targetPath = $avatarDir . '/' . $fileName;
+                $relPath = 'uploads/avatars/' . $fileName;
+
+                if (move_uploaded_file($file['tmp_name'], $targetPath)) {
+                    // Hapus foto lama jika ada
+                    $oldPath = $userData['avatar_path'] ?? '';
+                    if (!empty($oldPath) && strpos($oldPath, 'uploads/avatars/') === 0 && file_exists(__DIR__ . '/' . $oldPath)) {
+                        @unlink(__DIR__ . '/' . $oldPath);
+                    }
+
+                    $driver = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+                    $timeSql = ($driver === 'sqlite') ? "datetime('now', 'localtime')" : "NOW()";
+                    $upd = $pdo->prepare("UPDATE users SET avatar_path = ?, updated_at = {$timeSql} WHERE id = ?");
+                    $upd->execute([$relPath, $userId]);
+
+                    $_SESSION['avatar_path'] = $relPath;
+                    $currentUser['avatar_path'] = $relPath;
+
+                    $stmt->execute([$userId]);
+                    $userData = $stmt->fetch();
+                    $successMsg = 'Foto profil berhasil diperbarui.';
+                } else {
+                    $errorMsg = 'Gagal menyimpan file foto profil ke server.';
+                }
+            }
+        }
+    }
+
+    // 6. HAPUS FOTO PROFIL KUSTOM (Kembali ke Inisial)
+    elseif ($action === 'remove_avatar') {
+        $activeTab = 'info';
+        $oldPath = $userData['avatar_path'] ?? '';
+        if (!empty($oldPath) && strpos($oldPath, 'uploads/avatars/') === 0 && file_exists(__DIR__ . '/' . $oldPath)) {
+            @unlink(__DIR__ . '/' . $oldPath);
+        }
+
+        $driver = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+        $timeSql = ($driver === 'sqlite') ? "datetime('now', 'localtime')" : "NOW()";
+        $upd = $pdo->prepare("UPDATE users SET avatar_path = NULL, updated_at = {$timeSql} WHERE id = ?");
+        $upd->execute([$userId]);
+
+        $_SESSION['avatar_path'] = null;
+        $currentUser['avatar_path'] = null;
+
+        $stmt->execute([$userId]);
+        $userData = $stmt->fetch();
+        $successMsg = 'Foto profil dikembalikan ke inisial default.';
+    }
 }
 
 // Statistik aktivitas pengguna
@@ -237,9 +306,39 @@ include __DIR__ . '/includes/header.php';
       <div style="height: 80px; background: linear-gradient(135deg, var(--primary) 0%, #005f73 100%);"></div>
 
       <!-- Avatar & Info -->
+      <?php
+        $profAvatarPath = $userData['avatar_path'] ?? '';
+        $profHasAvatar = !empty($profAvatarPath) && file_exists(__DIR__ . '/' . $profAvatarPath);
+        $profAvatarUrl = $profHasAvatar ? (htmlspecialchars($profAvatarPath) . '?v=' . @filemtime(__DIR__ . '/' . $profAvatarPath)) : '';
+      ?>
       <div style="padding: 0 1.25rem 1.25rem 1.25rem; text-align: center; margin-top: -45px;">
-        <div style="width: 88px; height: 88px; border-radius: 50%; background: var(--bg-card); border: 4px solid var(--bg-card); box-shadow: var(--shadow-md); color: var(--primary); font-size: 1.9rem; font-weight: 800; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.75rem auto;">
-          <?= $initials ?>
+        <div style="width: 92px; height: 92px; border-radius: 50%; background: var(--bg-card); border: 4px solid var(--bg-card); box-shadow: var(--shadow-md); color: var(--primary); font-size: 1.9rem; font-weight: 800; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.6rem auto; overflow: hidden;">
+          <?php if ($profHasAvatar): ?>
+            <img src="<?= $profAvatarUrl ?>" alt="Foto Profil" style="width: 100%; height: 100%; object-fit: cover; display: block;">
+          <?php else: ?>
+            <?= $initials ?>
+          <?php endif; ?>
+        </div>
+
+        <!-- Upload / Hapus Foto Profil -->
+        <div style="display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 0.75rem;">
+          <form method="POST" enctype="multipart/form-data" id="form_upload_avatar" style="margin: 0;">
+            <input type="hidden" name="action" value="update_avatar">
+            <label for="inp_avatar_file" class="btn btn-sm btn-secondary" style="font-size: 0.74rem; padding: 4px 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; margin: 0;">
+              <?= app_icon('camera', 13) ?>
+              <span><?= $profHasAvatar ? 'Ganti Foto' : 'Upload Foto' ?></span>
+            </label>
+            <input type="file" name="avatar_file" id="inp_avatar_file" accept="image/jpeg,image/png,image/webp" style="display: none;" onchange="if(this.files.length){ document.getElementById('form_upload_avatar').submit(); }">
+          </form>
+
+          <?php if ($profHasAvatar): ?>
+          <form method="POST" style="margin: 0;" onsubmit="return confirm('Hapus foto profil dan kembali ke inisial?');">
+            <input type="hidden" name="action" value="remove_avatar">
+            <button type="submit" class="btn btn-sm" style="font-size: 0.74rem; padding: 4px 9px; background: rgba(239,68,68,0.08); color: #dc2626; border: 1px solid rgba(239,68,68,0.25); border-radius: var(--radius-sm); cursor: pointer;">
+              Hapus
+            </button>
+          </form>
+          <?php endif; ?>
         </div>
         
         <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--text-main); margin: 0 0 0.2rem 0;">
