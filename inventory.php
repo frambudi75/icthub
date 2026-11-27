@@ -63,6 +63,12 @@ require_once __DIR__ . '/includes/header.php';
         <span>Export CSV</span>
       </button>
 
+      <!-- Kesehatan Aset per Site (Semua User) -->
+      <button type="button" class="btn btn-secondary btn-inventory-header" onclick="openSiteHealthModal()" title="Rekap Kesehatan Perangkat per Site">
+        <?= app_icon('activity', 16) ?>
+        <span>Kesehatan Site</span>
+      </button>
+
       <?php if ($canManageMaster): ?>
       <!-- Kelola Kategori (Admin Only) -->
       <button type="button" class="btn btn-secondary btn-inventory-header" onclick="openCategoriesModal()" title="Kelola Kategori Kustom Aset">
@@ -307,6 +313,10 @@ require_once __DIR__ . '/includes/header.php';
                 <tr>
                   <td class="inv-spec-label">Garansi Berakhir</td>
                   <td id="dt_warranty" class="inv-spec-val">-</td>
+                </tr>
+                <tr>
+                  <td class="inv-spec-label">Jadwal Servis Berikutnya</td>
+                  <td id="dt_next_maintenance" class="inv-spec-val">-</td>
                 </tr>
                 <tr>
                   <td class="inv-spec-label">Catatan Khusus</td>
@@ -581,7 +591,7 @@ require_once __DIR__ . '/includes/header.php';
           </div>
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 0.75rem;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 0.75rem;">
           <div>
             <label class="form-label fw-bold">Tgl Pengadaan</label>
             <input type="date" name="purchase_date" id="inp_purchase_date" class="form-control">
@@ -590,6 +600,13 @@ require_once __DIR__ . '/includes/header.php';
           <div>
             <label class="form-label fw-bold">Garansi Berakhir</label>
             <input type="date" name="warranty_expiry" id="inp_warranty_expiry" class="form-control">
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 0.75rem;">
+          <div>
+            <label class="form-label fw-bold">Jadwal Servis Berikutnya</label>
+            <input type="date" name="next_maintenance_date" id="inp_next_maintenance_date" class="form-control">
           </div>
 
           <div>
@@ -729,6 +746,48 @@ require_once __DIR__ . '/includes/header.php';
 
     <div class="workspace-modal-footer">
       <button type="button" class="btn btn-secondary" onclick="closeQrScannerModal()">Tutup Kamera</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODAL 6: REKAP KESEHATAN ASET PER SITE                                    -->
+<!-- ========================================================================= -->
+<div class="workspace-modal-backdrop" id="site_health_modal" style="display: none;">
+  <div class="workspace-modal-dialog" style="max-width: 760px;">
+    <div class="workspace-modal-header">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <span style="font-size: 1.4rem;">📊</span>
+        <div>
+          <h3 class="modal-title mb-0" style="font-size: 1.1rem; font-weight: 800; color: var(--text-main); margin: 0;">Rekap Kesehatan Aset per Site</h3>
+          <small style="color: var(--text-muted); font-size: 0.78rem;">Klik nama site untuk langsung memfilter daftar aset</small>
+        </div>
+      </div>
+      <button type="button" class="btn-close-modal" onclick="closeSiteHealthModal()">&times;</button>
+    </div>
+
+    <div class="workspace-modal-body p-3">
+      <div class="table-responsive">
+        <table class="inv-data-table" style="font-size: 0.84rem;">
+          <thead>
+            <tr>
+              <th>Lokasi Site</th>
+              <th style="text-align: center;">Total</th>
+              <th style="text-align: center;">Normal</th>
+              <th style="text-align: center;">Servis</th>
+              <th style="text-align: center;">Rusak</th>
+              <th style="text-align: center;">Kesiapan</th>
+            </tr>
+          </thead>
+          <tbody id="site_health_tbody">
+            <tr><td colspan="6" style="text-align: center; padding: 1.5rem; color: var(--text-muted);">Memuat data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="workspace-modal-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeSiteHealthModal()">Tutup</button>
     </div>
   </div>
 </div>
@@ -1871,6 +1930,24 @@ function getWarrantyBadgeHtml(warrantyDate) {
   return '';
 }
 
+function getMaintBadgeHtml(nextMaintDate) {
+  if (!nextMaintDate) return '';
+  const parts = String(nextMaintDate).split('-');
+  if (parts.length !== 3) return '';
+  const target = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const diffDays = Math.floor((target - today) / 86400000);
+  if (diffDays < 0) {
+    return `<span class="inv-warranty-badge warranty-expired" title="Jadwal servis lewat (${escapeHtml(nextMaintDate)})">🔧 Servis Terlewat</span>`;
+  }
+  if (diffDays <= 14) {
+    const label = diffDays === 0 ? 'Servis Hari Ini' : `Servis ${diffDays} hr lagi`;
+    return `<span class="inv-warranty-badge warranty-soon" title="Jadwal servis berikutnya ${escapeHtml(nextMaintDate)}">🔧 ${label}</span>`;
+  }
+  return '';
+}
+
 function exportAssetsCsv() {
   const search = document.getElementById('inventory_search').value.trim();
   const siteId = document.getElementById('filter_site').value;
@@ -1907,6 +1984,7 @@ function renderTableView(assets) {
           </a>
           ${brandModel ? `<span class="asset-table-sub">${escapeHtml(brandModel)}</span>` : ''}
           ${getWarrantyBadgeHtml(a.warranty_expiry)}
+          ${getMaintBadgeHtml(a.next_maintenance_date)}
         </td>
         <td>
           <span class="inv-cat-pill" style="background-color: ${catColor}15; color: ${catColor}; border: 1px solid ${catColor}35;">
@@ -1982,6 +2060,7 @@ function renderGridView(assets) {
           <div>📍 <strong>${siteText}</strong> ${a.location_detail ? `(${escapeHtml(a.location_detail)})` : ''}</div>
           <div style="font-family: monospace; margin-top: 2px;">SN: ${escapeHtml(a.serial_number || '-')}</div>
           ${getWarrantyBadgeHtml(a.warranty_expiry) ? `<div>${getWarrantyBadgeHtml(a.warranty_expiry)}</div>` : ''}
+          ${getMaintBadgeHtml(a.next_maintenance_date) ? `<div>${getMaintBadgeHtml(a.next_maintenance_date)}</div>` : ''}
         </div>
 
         <div class="inv-card-footer">
@@ -2033,6 +2112,8 @@ function openAssetDetailModal(assetId) {
       document.getElementById('dt_purchase_date').textContent = a.purchase_date || '-';
       const warrantyBadge = getWarrantyBadgeHtml(a.warranty_expiry);
       document.getElementById('dt_warranty').innerHTML = escapeHtml(a.warranty_expiry || '-') + (warrantyBadge ? ' &nbsp;' + warrantyBadge : '');
+      const maintBadge = getMaintBadgeHtml(a.next_maintenance_date);
+      document.getElementById('dt_next_maintenance').innerHTML = escapeHtml(a.next_maintenance_date || '-') + (maintBadge ? ' &nbsp;' + maintBadge : '');
       document.getElementById('dt_notes').textContent = a.notes || '-';
 
       // Generate Sharp QR Code via QRious (encodes direct URL to this asset)
@@ -2246,6 +2327,7 @@ function openAssetModal(assetId) {
         document.getElementById('inp_mac_address').value = a.mac_address || '';
         document.getElementById('inp_purchase_date').value = a.purchase_date || '';
         document.getElementById('inp_warranty_expiry').value = a.warranty_expiry || '';
+        document.getElementById('inp_next_maintenance_date').value = a.next_maintenance_date || '';
         document.getElementById('inp_price').value = a.price || '';
         document.getElementById('inp_status').value = a.status || 'normal';
         document.getElementById('inp_notes').value = a.notes || '';
@@ -2535,6 +2617,65 @@ function lookupManualAssetCode() {
     return;
   }
   handleScannedQrResult(code);
+}
+
+// 9. SITE HEALTH SUMMARY MODAL
+function openSiteHealthModal() {
+  const modal = document.getElementById('site_health_modal');
+  const tbody = document.getElementById('site_health_tbody');
+  modal.style.display = 'flex';
+  tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 1.5rem; color: var(--text-muted);">Memuat data kesehatan site...</td></tr>';
+
+  fetch('api/inventory.php?action=site_health&t=' + Date.now())
+    .then(r => r.json())
+    .then(res => {
+      if (!res.success || !res.sites || res.sites.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 1.5rem; color: var(--text-muted);">Belum ada data aset terdaftar.</td></tr>';
+        return;
+      }
+      let html = '';
+      res.sites.forEach(s => {
+        const total = Number(s.total_assets || 0);
+        const normal = Number(s.normal_cnt || 0);
+        const maint = Number(s.maintenance_cnt || 0);
+        const damaged = Number(s.damaged_cnt || 0);
+        const healthyPct = total > 0 ? Math.round(((normal + Number(s.standby_cnt || 0)) / total) * 100) : 100;
+        const pctColor = damaged > 0 ? '#dc2626' : (maint > 0 ? '#d97706' : '#15803d');
+        const siteIdVal = Number(s.site_id || 0);
+
+        html += `
+          <tr>
+            <td>
+              <a href="javascript:void(0)" onclick="filterBySiteFromHealth(${siteIdVal})" style="font-weight: 700; color: var(--primary); text-decoration: none;">
+                📍 ${escapeHtml(s.site_name)}
+              </a>
+            </td>
+            <td style="text-align: center; font-weight: 800;">${total}</td>
+            <td style="text-align: center; color: #15803d; font-weight: 700;">${normal}</td>
+            <td style="text-align: center; color: #b45309; font-weight: 700;">${maint}</td>
+            <td style="text-align: center; color: #dc2626; font-weight: 700;">${damaged}</td>
+            <td style="text-align: center; font-weight: 800; color: ${pctColor};">${healthyPct}%</td>
+          </tr>
+        `;
+      });
+      tbody.innerHTML = html;
+    })
+    .catch(() => {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 1.5rem; color: #ef4444;">Gagal memuat data kesehatan site.</td></tr>';
+    });
+}
+
+function closeSiteHealthModal() {
+  document.getElementById('site_health_modal').style.display = 'none';
+}
+
+function filterBySiteFromHealth(siteId) {
+  closeSiteHealthModal();
+  const sel = document.getElementById('filter_site');
+  if (sel) {
+    sel.value = siteId > 0 ? String(siteId) : '';
+    loadAssets();
+  }
 }
 
 // Helpers

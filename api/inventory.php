@@ -308,6 +308,7 @@ try {
         $ipAddress = trim($_POST['ip_address'] ?? '');
         $purchaseDate = !empty($_POST['purchase_date']) ? $_POST['purchase_date'] : null;
         $warrantyExpiry = !empty($_POST['warranty_expiry']) ? $_POST['warranty_expiry'] : null;
+        $nextMaintenanceDate = !empty($_POST['next_maintenance_date']) ? $_POST['next_maintenance_date'] : null;
         $price = !empty($_POST['price']) ? (float)$_POST['price'] : 0.0;
         $status = trim($_POST['status'] ?? 'normal');
         $notes = trim($_POST['notes'] ?? '');
@@ -370,19 +371,29 @@ try {
         $now = date('Y-m-d H:i:s');
 
         if ($id > 0) {
+            // Fetch old location before updating to detect relocation/mutation
+            $oldLocStmt = $pdo->prepare("
+                SELECT a.site_id, a.location_detail, s.site_name
+                FROM assets a
+                LEFT JOIN sites s ON a.site_id = s.id
+                WHERE a.id = ?
+            ");
+            $oldLocStmt->execute([$id]);
+            $oldAsset = $oldLocStmt->fetch(PDO::FETCH_ASSOC);
+
             // Update
             $updateSql = "
                 UPDATE assets SET
                     asset_code = ?, name = ?, category_id = ?, category_name = ?, site_id = ?,
                     location_detail = ?, brand = ?, model_type = ?, serial_number = ?,
                     mac_address = ?, ip_address = ?, purchase_date = ?, warranty_expiry = ?,
-                    price = ?, status = ?, notes = ?, updated_at = ?
+                    next_maintenance_date = ?, price = ?, status = ?, notes = ?, updated_at = ?
             ";
             $updateParams = [
                 $assetCode, $name, $categoryId, $categoryName, $siteId,
                 $locationDetail, $brand, $modelType, $serialNumber,
                 $macAddress, $ipAddress, $purchaseDate, $warrantyExpiry,
-                $price, $status, $notes, $now
+                $nextMaintenanceDate, $price, $status, $notes, $now
             ];
 
             if ($photoPath !== null) {
@@ -395,6 +406,42 @@ try {
 
             $stmt = $pdo->prepare($updateSql);
             $stmt->execute($updateParams);
+
+            // Auto-log location mutation if site or location_detail changed
+            if ($oldAsset) {
+                $oldSiteId = $oldAsset['site_id'] !== null ? (int)$oldAsset['site_id'] : null;
+                $oldLocDetail = trim((string)($oldAsset['location_detail'] ?? ''));
+                if ($oldSiteId !== $siteId || $oldLocDetail !== $locationDetail) {
+                    $newSiteName = 'Gudang Cadangan';
+                    if ($siteId) {
+                        $nsStmt = $pdo->prepare("SELECT site_name FROM sites WHERE id = ?");
+                        $nsStmt->execute([$siteId]);
+                        $newSiteName = $nsStmt->fetchColumn() ?: 'Site #' . $siteId;
+                    }
+                    $oldSiteName = $oldAsset['site_name'] ?: 'Gudang Cadangan';
+                    $oldFull = $oldSiteName . ($oldLocDetail ? " ({$oldLocDetail})" : '');
+                    $newFull = $newSiteName . ($locationDetail ? " ({$locationDetail})" : '');
+
+                    $mutStmt = $pdo->prepare("
+                        INSERT INTO asset_logs (
+                            asset_id, log_type, title, description, action_taken,
+                            log_date, performed_by, resulting_status, created_by, created_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ");
+                    $mutStmt->execute([
+                        $id,
+                        'mutation',
+                        'Mutasi / Perpindahan Lokasi Aset',
+                        "Perangkat dipindahkan dari {$oldFull} ke {$newFull}.",
+                        'Pembaruan lokasi penempatan pada master aset.',
+                        $now,
+                        $userFullName,
+                        $status,
+                        $userId,
+                        $now
+                    ]);
+                }
+            }
 
             log_audit_event('INVENTORY', 'ASSET_UPDATE', "Memperbarui data aset '{$name}' [{$assetCode}]", 'asset', $id);
 
@@ -410,15 +457,15 @@ try {
                     asset_code, name, category_id, category_name, site_id,
                     location_detail, brand, model_type, serial_number,
                     mac_address, ip_address, purchase_date, warranty_expiry,
-                    price, status, photo_path, notes, created_by, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    next_maintenance_date, price, status, photo_path, notes, created_by, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ";
             $stmt = $pdo->prepare($insertSql);
             $stmt->execute([
                 $assetCode, $name, $categoryId, $categoryName, $siteId,
                 $locationDetail, $brand, $modelType, $serialNumber,
                 $macAddress, $ipAddress, $purchaseDate, $warrantyExpiry,
-                $price, $status, $photoPath, $notes, $userId, $now, $now
+                $nextMaintenanceDate, $price, $status, $photoPath, $notes, $userId, $now, $now
             ]);
 
             $newId = (int)$pdo->lastInsertId();
@@ -542,33 +589,36 @@ try {
         // 3. Audit Log
         log_audit_event('INVENTORY', 'ASSET_STATUS_CHANGE', "Memperbarui status aset '{$asset['name']}' [{$asset['asset_code']}] dari '{$asset['status']}' ke '{$newStatus}': {$title}", 'asset', $assetId);
 
-        // 4. Send Discord Notification if marked damaged (Alert NOC)
-        if ($newStatus === 'damaged') {
+        // 4. Send Discord Notification to NOC channel if marked damaged or maintenance
+        if (in_array($newStatus, ['damaged', 'maintenance'], true)) {
             try {
-                $webhookUrl = get_system_setting('discord_webhook_operational', '');
-                if (empty($webhookUrl)) {
-                    $webhookUrl = get_system_setting('discord_webhook_security', '');
+                $siteLabel = 'Gudang Cadangan';
+                if (!empty($asset['site_id'])) {
+                    $sStmt = $pdo->prepare("SELECT site_name FROM sites WHERE id = ?");
+                    $sStmt->execute([$asset['site_id']]);
+                    $siteLabel = $sStmt->fetchColumn() ?: 'Site #' . $asset['site_id'];
                 }
+                $isDamaged = ($newStatus === 'damaged');
+                $baseUrl = function_exists('get_server_base_url') ? rtrim(get_server_base_url(), '/') : '';
+                $assetUrl = $baseUrl ? ($baseUrl . '/inventory?code=' . urlencode($asset['asset_code'])) : '';
 
-                if (!empty($webhookUrl)) {
-                    $appTitle = get_system_setting('app_title', 'APSD PM NOC KNO');
-                    send_discord_payload($webhookUrl, [
-                        'username' => $appTitle . ' [Asset Monitor]',
-                        'embeds' => [[
-                            'title' => '🚨 LAPORAN KERUSAKAN / GANGGUAN ASET',
-                            'description' => "**Perangkat:** `{$asset['name']}`\n" .
-                                             "**Kode Aset:** `{$asset['asset_code']}`\n" .
-                                             "**Judul Kendala:** {$title}\n" .
-                                             "**Pelapor:** `{$performedBy}`\n" .
-                                             "**Detail:**\n```\n" . ($description ?: 'Tidak ada keterangan tambahan.') . "\n```\n" .
-                                             (!empty($actionTaken) ? "**Tindakan Sementara:**\n" . $actionTaken : ''),
-                            'color' => 0xdc2626, // Merah
-                            'timestamp' => date('c'),
-                            'footer' => ['text' => 'ICT Hub • Sistem Manajemen Inventaris Aset']
-                        ]]
-                    ]);
-                }
-            } catch (Exception $e) {}
+                $embedData = [
+                    'title' => $isDamaged ? '🚨 LAPORAN KERUSAKAN / GANGGUAN ASET' : '🛠️ PERANGKAT SEDANG SERVIS / MAINTENANCE',
+                    'description' =>
+                        "**Perangkat:** `{$asset['name']}`\n" .
+                        "**Kode Aset:** `{$asset['asset_code']}`\n" .
+                        "**Lokasi Site:** {$siteLabel}\n" .
+                        "**Keterangan:** {$title}\n" .
+                        "**Pelapor:** `{$performedBy}`\n" .
+                        "**Detail:**\n```\n" . ($description ?: 'Tidak ada keterangan tambahan.') . "\n```" .
+                        (!empty($actionTaken) ? "\n**Tindakan:** " . $actionTaken : '') .
+                        ($assetUrl ? "\n🔗 [Buka Detail Aset]({$assetUrl})" : ''),
+                    'color' => $isDamaged ? 0xdc2626 : 0xf59e0b,
+                    'timestamp' => date('c'),
+                    'footer' => ['text' => 'ICT Hub • Sistem Manajemen Inventaris Aset']
+                ];
+                send_discord_notification('noc', $embedData);
+            } catch (\Throwable $e) {}
         }
 
         send_inventory_json_response([
@@ -576,6 +626,31 @@ try {
             'message' => "Status aset berhasil diperbarui ke '" . strtoupper($newStatus) . "' dan tercatat di buku riwayat.",
             'new_status' => $newStatus,
             'log_id' => $logId
+        ]);
+    }
+
+    // =========================================================================
+    // 4B. ACTION: SITE HEALTH SUMMARY (Read by all)
+    // =========================================================================
+    elseif ($action === 'site_health') {
+        $sql = "
+            SELECT 
+                COALESCE(a.site_id, 0) AS site_id,
+                COALESCE(s.site_name, 'Gudang Cadangan / Unassigned') AS site_name,
+                COUNT(*) AS total_assets,
+                SUM(CASE WHEN a.status = 'normal' THEN 1 ELSE 0 END) AS normal_cnt,
+                SUM(CASE WHEN a.status = 'maintenance' THEN 1 ELSE 0 END) AS maintenance_cnt,
+                SUM(CASE WHEN a.status = 'damaged' THEN 1 ELSE 0 END) AS damaged_cnt,
+                SUM(CASE WHEN a.status = 'standby' THEN 1 ELSE 0 END) AS standby_cnt
+            FROM assets a
+            LEFT JOIN sites s ON a.site_id = s.id
+            GROUP BY COALESCE(a.site_id, 0), COALESCE(s.site_name, 'Gudang Cadangan / Unassigned')
+            ORDER BY damaged_cnt DESC, maintenance_cnt DESC, total_assets DESC
+        ";
+        $rows = $pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+        send_inventory_json_response([
+            'success' => true,
+            'sites' => $rows
         ]);
     }
 

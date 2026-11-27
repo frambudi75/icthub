@@ -865,6 +865,7 @@ function init_mysql_schema(PDO $pdo) {
             ip_address VARCHAR(45) NULL,
             purchase_date DATE NULL,
             warranty_expiry DATE NULL,
+            next_maintenance_date DATE NULL,
             price DECIMAL(15,2) DEFAULT 0,
             status VARCHAR(30) DEFAULT 'normal',
             photo_path VARCHAR(255) NULL,
@@ -878,6 +879,7 @@ function init_mysql_schema(PDO $pdo) {
             INDEX idx_asset_cat (category_id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
+    try { $pdo->exec("ALTER TABLE assets ADD COLUMN next_maintenance_date DATE NULL"); } catch (\Throwable $e) {}
 
     // 23. Table asset_logs (Maintenance, breakdown, repair, and relocation timeline)
     $pdo->exec("
@@ -1356,6 +1358,7 @@ function init_sqlite_schema(PDO $pdo, bool $isNew = false) {
             ip_address TEXT NULL,
             purchase_date TEXT NULL,
             warranty_expiry TEXT NULL,
+            next_maintenance_date TEXT NULL,
             price REAL DEFAULT 0,
             status TEXT DEFAULT 'normal',
             photo_path TEXT NULL,
@@ -1368,6 +1371,7 @@ function init_sqlite_schema(PDO $pdo, bool $isNew = false) {
         CREATE INDEX IF NOT EXISTS idx_asset_status ON assets(status);
         CREATE INDEX IF NOT EXISTS idx_asset_site ON assets(site_id);
     ");
+    try { $pdo->exec("ALTER TABLE assets ADD COLUMN next_maintenance_date TEXT NULL"); } catch (\Throwable $e) {}
 
     // 24. Table asset_logs (Maintenance, breakdown, repair, and relocation timeline)
     $pdo->exec("
