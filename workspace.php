@@ -241,6 +241,11 @@ include __DIR__ . '/includes/header.php';
           <!-- Calendar day cells dynamically filled by JS -->
         </div>
       </div>
+
+      <!-- Selected Date Agenda Detail Panel (Rendered on click date) -->
+      <div class="calendar-selected-day-panel" id="calendar_selected_day_panel" style="display: none;">
+        <!-- Filled dynamically by selectCalendarDate(dateStr) -->
+      </div>
     </div>
   </div>
 
@@ -665,10 +670,10 @@ function renderCalendarGrid(monthStr, holidays, tasks) {
     });
 
     html += 
-      '<div class="' + cellClasses.join(' ') + '" onclick="quickAddDayTask(\'' + dStr + '\', event)">' +
+      '<div class="' + cellClasses.join(' ') + '" id="cal_cell_' + dStr + '" data-date="' + dStr + '" onclick="selectCalendarDate(\'' + dStr + '\')">' +
         '<div class="cal-day-header">' +
           '<span class="cal-day-number ' + (isToday ? 'today-pill' : '') + '">' + d + '</span>' +
-          '<button type="button" class="cal-day-add-btn" title="Tambah task pada tanggal ini" onclick="quickAddDayTask(\'' + dStr + '\', event)">+</button>' +
+          '<button type="button" class="cal-day-add-btn" title="Tambah task pada tanggal ini" onclick="event.stopPropagation(); openTaskModal(null, \'todo\', \'' + dStr + '\')">+</button>' +
         '</div>' +
         '<div class="cal-day-body">' +
           holidayBadgesHtml +
@@ -685,13 +690,132 @@ function renderCalendarGrid(monthStr, holidays, tasks) {
   }
 
   grid.innerHTML = html;
+
+  // Auto-select date: previously selected date, or today if in current month, or 1st day of month
+  var targetDate = selectedCalendarDate;
+  if (!targetDate || targetDate.indexOf(monthStr) !== 0) {
+    if (todayStr.indexOf(monthStr) === 0) {
+      targetDate = todayStr;
+    } else {
+      targetDate = monthStr + '-01';
+    }
+  }
+  selectCalendarDate(targetDate);
 }
 
-function quickAddDayTask(dateStr, e) {
-  if (e && e.target && (e.target.classList.contains('cal-task-pill') || e.target.closest('.cal-task-pill'))) {
-    return; // Don't trigger add modal if clicking on task pill
+function formatIndonesianFullDate(dateStr) {
+  if (!dateStr) return '';
+  var parts = dateStr.split('-');
+  var y = parseInt(parts[0], 10);
+  var m = parseInt(parts[1], 10) - 1;
+  var d = parseInt(parts[2], 10);
+  var dt = new Date(y, m, d);
+  var days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  var months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  return days[dt.getDay()] + ', ' + d + ' ' + months[m] + ' ' + y;
+}
+
+function selectCalendarDate(dateStr) {
+  selectedCalendarDate = dateStr;
+
+  // Highlight active cell visually
+  var allCells = document.querySelectorAll('.calendar-day-cell');
+  allCells.forEach(function(c) { c.classList.remove('is-selected'); });
+  var activeCell = document.getElementById('cal_cell_' + dateStr);
+  if (activeCell) activeCell.classList.add('is-selected');
+
+  var panel = document.getElementById('calendar_selected_day_panel');
+  if (!panel) return;
+
+  var holidays = (currentCalendarData && currentCalendarData.holidays && currentCalendarData.holidays[dateStr]) || [];
+  var tasks = (currentCalendarData && currentCalendarData.tasks && currentCalendarData.tasks[dateStr]) || [];
+
+  var now = new Date();
+  var todayStr = now.getFullYear() + '-' + 
+                 ((now.getMonth() + 1) < 10 ? '0' + (now.getMonth() + 1) : (now.getMonth() + 1)) + '-' +
+                 (now.getDate() < 10 ? '0' + now.getDate() : now.getDate());
+  var isToday = (dateStr === todayStr);
+  var formattedDate = formatIndonesianFullDate(dateStr);
+
+  // Holiday banners
+  var holidayBannersHtml = '';
+  holidays.forEach(function(h) {
+    var icon = h.is_joint_leave ? '🏖️ Cuti Bersama: ' : '🔴 Hari Libur Nasional: ';
+    var cls = h.is_joint_leave ? 'is-leave' : 'is-holiday';
+    holidayBannersHtml += 
+      '<div class="selected-day-holiday-banner ' + cls + '">' +
+        '<span>' + icon + '<strong>' + escapeHtml(h.name) + '</strong></span>' +
+      '</div>';
+  });
+
+  // Task list
+  var tasksHtml = '';
+  if (tasks.length === 0) {
+    tasksHtml = 
+      '<div class="selected-day-empty-tasks">' +
+        '<div style="font-size: 1.6rem; opacity: 0.4;">📋</div>' +
+        '<div style="font-weight: 700; color: var(--text-main);">Tidak ada agenda task pada tanggal ini</div>' +
+        '<div style="font-size: 0.78rem; color: var(--text-subtle);">Gunakan tombol "+ Tambah Task" untuk membuat catatan rencana kerja pada tanggal ini.</div>' +
+      '</div>';
+  } else {
+    tasksHtml = '<div class="selected-day-task-list">';
+    tasks.forEach(function(t) {
+      var prioPill = '';
+      if (t.priority === 'urgent') prioPill = '<span class="task-card-pill pill-urgent">🔥 Mendesak</span>';
+      else if (t.priority === 'high') prioPill = '<span class="task-card-pill pill-high">Tinggi</span>';
+      else if (t.priority === 'low') prioPill = '<span class="task-card-pill pill-low">Rendah</span>';
+      else prioPill = '<span class="task-card-pill pill-medium">Sedang</span>';
+
+      var statusText = 'Rencana Kerja';
+      var statusColor = '#0284c7';
+      if (t.status === 'in_progress') { statusText = 'Sedang Dikerjakan'; statusColor = '#008080'; }
+      else if (t.status === 'pending') { statusText = 'Pending / Kendala'; statusColor = '#f59e0b'; }
+      else if (t.status === 'done') { statusText = 'Selesai'; statusColor = '#10b981'; }
+
+      var isDone = (t.status === 'done');
+      var notesHtml = (t.notes && t.notes.trim()) ? '<div class="selected-task-notes">' + escapeHtml(t.notes) + '</div>' : '';
+
+      tasksHtml += 
+        '<div class="selected-day-task-card ' + (isDone ? 'is-task-done' : '') + '">' +
+          '<div class="selected-task-left">' +
+            '<div class="selected-task-badges">' +
+              '<span class="task-status-badge" style="background: ' + statusColor + '18; color: ' + statusColor + '; border: 1px solid ' + statusColor + '40;">' + statusText + '</span>' +
+              prioPill +
+            '</div>' +
+            '<div class="selected-task-title ' + (isDone ? 'done-line' : '') + '">' + escapeHtml(t.title) + '</div>' +
+            notesHtml +
+          '</div>' +
+          '<div class="selected-task-right">' +
+            '<button type="button" class="btn btn-sm btn-secondary" onclick="editTaskById(' + t.id + ', event)" title="Edit Task">' +
+              '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg> <span>Edit</span>' +
+            '</button>' +
+            '<button type="button" class="btn btn-sm btn-danger" onclick="deleteTaskDirect(' + t.id + ')" title="Hapus Task">' +
+              '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path></svg>' +
+            '</button>' +
+          '</div>' +
+        '</div>';
+    });
+    tasksHtml += '</div>';
   }
-  openTaskModal(null, 'todo', dateStr);
+
+  panel.innerHTML = 
+    '<div class="selected-day-header">' +
+      '<div class="selected-day-title-box">' +
+        '<span style="font-size: 1.4rem;">📅</span>' +
+        '<div>' +
+          '<div class="selected-day-date">' + formattedDate + '</div>' +
+          '<div style="font-size: 0.74rem; color: var(--text-subtle);">' + (isToday ? '<strong style="color: var(--primary);">Hari Ini</strong> &bull; ' : '') + tasks.length + ' task terjadwal</div>' +
+        '</div>' +
+      '</div>' +
+      '<button type="button" class="btn btn-sm btn-primary" onclick="openTaskModal(null, \'todo\', \'' + dateStr + '\')">' +
+        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg> ' +
+        '<span>+ Tambah Task di Tanggal Ini</span>' +
+      '</button>' +
+    '</div>' +
+    holidayBannersHtml +
+    tasksHtml;
+
+  panel.style.display = 'flex';
 }
 
 // 3. TASK MODAL CONTROLLER
