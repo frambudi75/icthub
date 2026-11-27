@@ -175,7 +175,10 @@ function auto_repair_database(PDO $pdo, bool $forceCheck = false): array {
         'broadcast_notifications',
         'broadcast_user_reads',
         'personal_tasks',
-        'national_holidays'
+        'national_holidays',
+        'asset_categories',
+        'assets',
+        'asset_logs'
     ];
 
     $report = [
@@ -831,11 +834,81 @@ function init_mysql_schema(PDO $pdo) {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
 
+    // 21. Table asset_categories (Customizable hardware & facility categories)
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS asset_categories (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            name VARCHAR(100) NOT NULL,
+            code VARCHAR(50) NOT NULL UNIQUE,
+            icon VARCHAR(50) DEFAULT 'server',
+            color VARCHAR(30) DEFAULT '#008080',
+            description TEXT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_cat_code (code)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    // 22. Table assets (Enterprise Hardware & Telecom Asset Master)
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS assets (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            asset_code VARCHAR(64) NOT NULL UNIQUE,
+            name VARCHAR(255) NOT NULL,
+            category_id INT NULL,
+            category_name VARCHAR(100) NULL,
+            site_id INT NULL,
+            location_detail VARCHAR(255) NULL,
+            brand VARCHAR(100) NULL,
+            model_type VARCHAR(100) NULL,
+            serial_number VARCHAR(100) NULL,
+            mac_address VARCHAR(100) NULL,
+            ip_address VARCHAR(45) NULL,
+            purchase_date DATE NULL,
+            warranty_expiry DATE NULL,
+            price DECIMAL(15,2) DEFAULT 0,
+            status VARCHAR(30) DEFAULT 'normal',
+            photo_path VARCHAR(255) NULL,
+            notes TEXT NULL,
+            created_by INT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            INDEX idx_asset_code (asset_code),
+            INDEX idx_asset_status (status),
+            INDEX idx_asset_site (site_id),
+            INDEX idx_asset_cat (category_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    // 23. Table asset_logs (Maintenance, breakdown, repair, and relocation timeline)
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS asset_logs (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            asset_id INT NOT NULL,
+            log_type VARCHAR(30) NOT NULL DEFAULT 'maintenance',
+            title VARCHAR(255) NOT NULL,
+            description TEXT NULL,
+            action_taken TEXT NULL,
+            parts_replaced TEXT NULL,
+            cost DECIMAL(15,2) DEFAULT 0,
+            log_date DATETIME NOT NULL,
+            performed_by VARCHAR(100) NULL,
+            photo_evidence VARCHAR(255) NULL,
+            resulting_status VARCHAR(30) NULL,
+            created_by INT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_log_asset (asset_id),
+            INDEX idx_log_date (log_date),
+            INDEX idx_log_type (log_type)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
     seed_default_sites_if_empty($pdo);
     seed_default_users_if_empty($pdo);
     seed_default_operators_if_empty($pdo);
     seed_default_settings_if_empty($pdo);
     seed_default_national_holidays_if_empty($pdo);
+    seed_default_asset_categories_if_empty($pdo);
+    seed_default_assets_if_empty($pdo);
 
     try {
         $pdo->exec("SET FOREIGN_KEY_CHECKS = 1;");
@@ -1252,11 +1325,80 @@ function init_sqlite_schema(PDO $pdo, bool $isNew = false) {
         CREATE INDEX IF NOT EXISTS idx_holiday_date ON national_holidays(holiday_date);
     ");
 
+    // 22. Table asset_categories (Customizable hardware & facility categories)
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS asset_categories (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            code TEXT NOT NULL UNIQUE,
+            icon TEXT DEFAULT 'server',
+            color TEXT DEFAULT '#008080',
+            description TEXT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS idx_asset_cat_code ON asset_categories(code);
+    ");
+
+    // 23. Table assets (Enterprise Hardware & Telecom Asset Master)
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS assets (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            asset_code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            category_id INTEGER NULL,
+            category_name TEXT NULL,
+            site_id INTEGER NULL,
+            location_detail TEXT NULL,
+            brand TEXT NULL,
+            model_type TEXT NULL,
+            serial_number TEXT NULL,
+            mac_address TEXT NULL,
+            ip_address TEXT NULL,
+            purchase_date TEXT NULL,
+            warranty_expiry TEXT NULL,
+            price REAL DEFAULT 0,
+            status TEXT DEFAULT 'normal',
+            photo_path TEXT NULL,
+            notes TEXT NULL,
+            created_by INTEGER NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS idx_asset_code ON assets(asset_code);
+        CREATE INDEX IF NOT EXISTS idx_asset_status ON assets(status);
+        CREATE INDEX IF NOT EXISTS idx_asset_site ON assets(site_id);
+    ");
+
+    // 24. Table asset_logs (Maintenance, breakdown, repair, and relocation timeline)
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS asset_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            asset_id INTEGER NOT NULL,
+            log_type TEXT NOT NULL DEFAULT 'maintenance',
+            title TEXT NOT NULL,
+            description TEXT NULL,
+            action_taken TEXT NULL,
+            parts_replaced TEXT NULL,
+            cost REAL DEFAULT 0,
+            log_date DATETIME NOT NULL,
+            performed_by TEXT NULL,
+            photo_evidence TEXT NULL,
+            resulting_status TEXT NULL,
+            created_by INTEGER NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS idx_asset_log_asset ON asset_logs(asset_id);
+        CREATE INDEX IF NOT EXISTS idx_asset_log_date ON asset_logs(log_date);
+        CREATE INDEX IF NOT EXISTS idx_asset_log_type ON asset_logs(log_type);
+    ");
+
     seed_default_sites_if_empty($pdo);
     seed_default_users_if_empty($pdo);
     seed_default_operators_if_empty($pdo);
     seed_default_settings_if_empty($pdo);
     seed_default_national_holidays_if_empty($pdo);
+    seed_default_asset_categories_if_empty($pdo);
+    seed_default_assets_if_empty($pdo);
 }
 
 /**
@@ -1701,6 +1843,164 @@ function get_app_favicon_url(): string {
         return $cleanPath . '?v=' . filemtime($fullPath);
     }
     return $appLogo;
+}
+
+/**
+ * Seed Default Asset Categories if empty
+ */
+function seed_default_asset_categories_if_empty(PDO $pdo): void {
+    try {
+        $count = (int)$pdo->query("SELECT COUNT(*) FROM asset_categories")->fetchColumn();
+        if ($count === 0) {
+            $categories = [
+                ['Network / Jaringan', 'network', 'wifi', '#0284c7', 'Perangkat aktif jaringan data: Switch, Router, AP, Transceiver SFP, ODF'],
+                ['Power & MEP', 'power', 'cpu', '#f59e0b', 'Sistem kelistrikan: Genset, UPS, Rectifier, Battery Bank, ATS, Panel MDP'],
+                ['Cooling & HVAC', 'cooling', 'refresh', '#06b6d4', 'Sistem pendingin suhu ruang server & shelter: AC Presisi, AC Split'],
+                ['Radio & Transmisi', 'radio', 'tower', '#8b5cf6', 'Perangkat link transmisi: Radio MW, Antena Sektoral, Feeder, Modem'],
+                ['Server & Komputasi', 'server', 'server', '#10b981', 'Perangkat server fisik: Rack Server, Storage NAS/SAN, Server NVR'],
+                ['Keamanan & Fasilitas', 'security', 'shield', '#ec4899', 'Fasilitas keamanan: Kamera CCTV, Access Door Lock, Sensor Kebakaran']
+            ];
+
+            $stmt = $pdo->prepare("
+                INSERT INTO asset_categories (name, code, icon, color, description, created_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+            ");
+            $now = date('Y-m-d H:i:s');
+            foreach ($categories as $cat) {
+                $stmt->execute([$cat[0], $cat[1], $cat[2], $cat[3], $cat[4], $now]);
+            }
+        }
+    } catch (Exception $e) {}
+}
+
+/**
+ * Seed Sample Assets if empty for immediate live testing
+ */
+function seed_default_assets_if_empty(PDO $pdo): void {
+    try {
+        $count = (int)$pdo->query("SELECT COUNT(*) FROM assets")->fetchColumn();
+        if ($count === 0) {
+            // Get site 1 id if available
+            $siteId = $pdo->query("SELECT id FROM sites LIMIT 1")->fetchColumn() ?: null;
+
+            // Get category IDs
+            $catMap = [];
+            $catStmt = $pdo->query("SELECT id, code, name FROM asset_categories");
+            if ($catStmt) {
+                while ($r = $catStmt->fetch(PDO::FETCH_ASSOC)) {
+                    $catMap[$r['code']] = $r;
+                }
+            }
+
+            $netCatId = $catMap['network']['id'] ?? null;
+            $netCatName = $catMap['network']['name'] ?? 'Network / Jaringan';
+
+            $pwrCatId = $catMap['power']['id'] ?? null;
+            $pwrCatName = $catMap['power']['name'] ?? 'Power & MEP';
+
+            $srvCatId = $catMap['server']['id'] ?? null;
+            $srvCatName = $catMap['server']['name'] ?? 'Server & Komputasi';
+
+            $now = date('Y-m-d H:i:s');
+
+            $stmt = $pdo->prepare("
+                INSERT INTO assets (
+                    asset_code, name, category_id, category_name, site_id, location_detail,
+                    brand, model_type, serial_number, mac_address, ip_address,
+                    purchase_date, warranty_expiry, price, status, notes, created_by, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+            ");
+
+            // Asset 1: Core Switch
+            $stmt->execute([
+                'AST-KNO-2026-0001',
+                'Core Switch 48-Port Gigabit PoE+',
+                $netCatId,
+                $netCatName,
+                $siteId,
+                'Rack Server 01 - U12-U13',
+                'Cisco Systems',
+                'Catalyst 2960X-48FPS-L',
+                'FOC2348V0B1',
+                '70:69:5A:21:44:A0',
+                '192.168.10.2',
+                '2024-03-15',
+                '2027-03-15',
+                45000000,
+                'normal',
+                'Switch backbone utama distribusi jaringan terminal bandara.',
+                $now
+            ]);
+            $asset1Id = $pdo->lastInsertId();
+
+            // Asset 2: UPS Online
+            $stmt->execute([
+                'AST-KNO-2026-0002',
+                'Online UPS 3000VA / 2700W Smart-UPS',
+                $pwrCatId,
+                $pwrCatName,
+                $siteId,
+                'Ruang Baterai Lt 1 (Samping Rack 01)',
+                'Schneider Electric (APC)',
+                'SRT3000XLI',
+                'AS2104381920',
+                null,
+                '192.168.10.8',
+                '2023-11-20',
+                '2026-11-20',
+                32500000,
+                'normal',
+                'Catu daya cadangan darurat rack server & transmisi bandara.',
+                $now
+            ]);
+            $asset2Id = $pdo->lastInsertId();
+
+            // Asset 3: Server NVR
+            $stmt->execute([
+                'AST-KNO-2026-0003',
+                'NVR Storage Server 64-Channel 8-Bay HDD',
+                $srvCatId,
+                $srvCatName,
+                $siteId,
+                'Rack Server 02 - U08',
+                'Hikvision',
+                'DS-9664NI-I8',
+                'DS966420230911A',
+                'E4:AA:EC:90:12:F4',
+                '192.168.10.15',
+                '2024-01-10',
+                '2027-01-10',
+                28000000,
+                'normal',
+                'Perekam CCTV kamera perimeter dan tiang apron.',
+                $now
+            ]);
+            $asset3Id = $pdo->lastInsertId();
+
+            // Log sample maintenance for asset 1
+            if ($asset1Id) {
+                $logStmt = $pdo->prepare("
+                    INSERT INTO asset_logs (
+                        asset_id, log_type, title, description, action_taken, parts_replaced,
+                        cost, log_date, performed_by, resulting_status, created_by, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+                ");
+                $logStmt->execute([
+                    $asset1Id,
+                    'maintenance',
+                    'Pemeliharaan Rutin & Pembersihan Debu Kipas',
+                    'Pembersihan debu modul fan blower dan penataan ulang patch cord fiber optik.',
+                    'Pembersihan air duster & verifikasi suhu switch (Normal 36°C).',
+                    '-',
+                    0,
+                    date('Y-m-d H:i:s', strtotime('-14 days')),
+                    'Super Administrator KNO',
+                    'normal',
+                    $now
+                ]);
+            }
+        }
+    } catch (Exception $e) {}
 }
 
 
