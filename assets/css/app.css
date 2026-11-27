@@ -6084,8 +6084,8 @@ body {
     -webkit-overflow-scrolling: touch;
   }
   .kanban-column {
-    min-width: 290px;
-    max-width: 320px;
+    min-width: min(85vw, 305px);
+    max-width: min(85vw, 320px);
     flex-shrink: 0;
     scroll-snap-align: start;
   }
@@ -6513,6 +6513,59 @@ body {
 .badge-joint-leave { background: #f59e0b; }
 .badge-personal-task { background: var(--primary); }
 .badge-today-mark { background: #0284c7; border-radius: 50%; }
+
+/* Calendar Grid Container with Scrollable Container on Mobile */
+.calendar-grid-container {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  padding-bottom: 6px;
+  border-radius: var(--radius-md);
+}
+
+.calendar-grid-container::-webkit-scrollbar,
+.kanban-board-container::-webkit-scrollbar {
+  height: 6px;
+}
+.calendar-grid-container::-webkit-scrollbar-track,
+.kanban-board-container::-webkit-scrollbar-track {
+  background: var(--bg-alt);
+  border-radius: 999px;
+}
+.calendar-grid-container::-webkit-scrollbar-thumb,
+.kanban-board-container::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+[data-theme="dark"] .calendar-grid-container::-webkit-scrollbar-thumb,
+[data-theme="dark"] .kanban-board-container::-webkit-scrollbar-thumb {
+  background: #334155;
+}
+
+/* Mobile Swipe Hint Badge */
+.workspace-mobile-hint {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .workspace-mobile-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.73rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: var(--bg-alt);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-sm);
+    padding: 6px 12px;
+    margin-bottom: 10px;
+    width: 100%;
+  }
+  .workspace-mobile-hint .hint-icon {
+    font-size: 0.9rem;
+  }
+}
 
 .calendar-week-header {
   display: grid;
@@ -6946,48 +6999,201 @@ body {
   gap: 8px;
 }
 
-@media (max-width: 576px) {
-  .workspace-modal-dialog {
-    max-height: 96vh;
-  }
-  .task-priority-selector {
-    grid-template-columns: repeat(2, 1fr);
-  }
+@media (max-width: 768px) {
+  /* Cegah kalender agar tidak pernah terhimpit di layar ponsel/tablet */
+  .calendar-week-header,
   .calendar-days-grid {
-    gap: 3px;
+    min-width: 660px;
   }
   .calendar-day-cell {
-    min-height: 75px;
-    padding: 3px;
+    min-height: 98px;
+    padding: 6px;
+  }
+  .cal-day-header {
+    margin-bottom: 2px;
+  }
+  .cal-day-number {
+    font-size: 0.8rem;
+  }
+  /* Tombol tambah pada cell kalender tetap terlihat di mobile tanpa perlu hover mouse */
+  .cal-day-add-btn {
+    opacity: 0.85;
+    transform: scale(1);
+    width: 22px;
+    height: 22px;
   }
   .cal-holiday-tag {
-    font-size: 0.58rem;
-    padding: 1px 2px;
+    font-size: 0.65rem;
+    padding: 2px 4px;
+    border-radius: 3px;
   }
   .cal-task-pill {
-    font-size: 0.58rem;
-    padding: 1px 3px;
+    font-size: 0.66rem;
+    padding: 2.5px 5px;
+    border-radius: 4px;
+  }
+  .calendar-wrapper-card {
+    padding: 0.85rem;
+  }
+  .calendar-legend-bar {
+    gap: 10px;
+    padding: 0.5rem 0.65rem;
+  }
+  .legend-items-group {
+    gap: 10px;
+  }
+}
+
+@media (max-width: 576px) {
+  /* Workspace Header & Actions pada Mobile */
+  .workspace-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .workspace-actions-box {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .workspace-view-switch {
+    width: 100%;
+    display: flex;
+  }
+  .view-switch-btn {
+    flex: 1;
+    justify-content: center;
+    padding: 8px 10px;
+    font-size: 0.8rem;
+  }
+  .btn-add-task-main {
+    width: 100%;
+    justify-content: center;
+    height: 40px;
+  }
+
+  /* Summary KPI: Grid 2x2 yang rapi & tidak memanjang vertikal */
+  .workspace-summary-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px;
+    margin-bottom: 1rem;
+  }
+  .summary-mini-card {
+    padding: 0.65rem 0.75rem;
+    gap: 8px;
+  }
+  .summary-mini-icon {
+    width: 32px;
+    height: 32px;
+  }
+  .summary-mini-num {
+    font-size: 1.15rem;
+  }
+  .summary-mini-lbl {
+    font-size: 0.68rem;
+  }
+
+  /* Papan Kanban Kolom pada Mobile */
+  .kanban-board-container {
+    gap: 12px;
+    padding-bottom: 0.85rem;
+  }
+  .kanban-column {
+    min-width: min(85vw, 305px);
+    max-width: min(85vw, 320px);
+    padding: 8px;
+  }
+  .kanban-card {
+    padding: 0.75rem;
+    gap: 6px;
+  }
+  .btn-card-quick-move {
+    min-height: 28px;
+    font-size: 0.7rem;
+    padding: 4px 8px;
+  }
+  .custom-task-checkbox {
+    padding: 4px;
+    margin: -4px;
+  }
+  .checkbox-checkmark {
+    width: 19px;
+    height: 19px;
+  }
+
+  /* Navigasi Kalender pada Mobile */
+  .calendar-nav-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding-bottom: 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+  .calendar-nav-left {
+    display: flex;
+    gap: 6px;
+    width: 100%;
+  }
+  .calendar-nav-left .btn {
+    flex: 1;
+    justify-content: center;
+    height: 38px;
+    font-size: 0.78rem;
+    padding: 0 8px;
+  }
+  .calendar-current-label {
+    text-align: center;
+    font-size: 1.15rem;
+  }
+  .calendar-nav-right {
+    width: 100%;
+  }
+  .calendar-nav-right .btn {
+    width: 100%;
+    justify-content: center;
+    height: 38px;
+    font-size: 0.78rem;
+  }
+
+  /* Selected Calendar Day Detail Panel */
+  .calendar-selected-day-panel {
+    padding: 0.85rem;
+    margin-top: 1rem;
+    border-radius: var(--radius-md);
+  }
+  .selected-day-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .selected-day-header .btn {
+    width: 100%;
+    justify-content: center;
+    height: 38px;
   }
   .selected-day-task-card {
     align-items: flex-start;
     flex-wrap: wrap;
     padding: 0.75rem;
+    gap: 8px;
   }
   .selected-task-right {
     margin-left: auto;
     width: 100%;
     justify-content: flex-end;
+    border-top: 1px solid var(--border);
+    padding-top: 6px;
+    margin-top: 4px;
   }
-  .calendar-nav-bar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
+
+  /* Modal Form Task */
+  .workspace-modal-dialog {
+    max-height: 96vh;
+    border-radius: var(--radius-md);
   }
-  .calendar-nav-left {
-    justify-content: space-between;
-  }
-  .calendar-current-label {
-    text-align: center;
+  .task-priority-selector {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 

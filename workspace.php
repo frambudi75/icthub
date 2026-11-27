@@ -104,6 +104,12 @@ include __DIR__ . '/includes/header.php';
 
   <!-- 3. VIEW 1: KANBAN BOARD -->
   <div id="workspace_kanban_view" class="workspace-view-content active">
+    <!-- Mobile Swipe Affordance Hint -->
+    <div class="workspace-mobile-hint">
+      <span class="hint-icon">↔️</span>
+      <span>Geser papan ke samping untuk melihat seluruh kolom status</span>
+    </div>
+
     <div class="kanban-board-container" id="kanban_board">
       
       <!-- Column 1: To Do -->
@@ -233,7 +239,13 @@ include __DIR__ . '/includes/header.php';
         <div class="calendar-holiday-note-box" id="cal_holiday_note"></div>
       </div>
 
-      <!-- Calendar Table Grid -->
+      <!-- Mobile Swipe Affordance Hint -->
+      <div class="workspace-mobile-hint">
+        <span class="hint-icon">↔️</span>
+        <span>Geser kalender ke samping untuk melihat seluruh hari (Senin – Minggu)</span>
+      </div>
+
+      <!-- Calendar Table Grid (Scrollable Container on Mobile) -->
       <div class="calendar-grid-container">
         <div class="calendar-week-header">
           <div class="week-day-title">Senin</div>
@@ -767,7 +779,7 @@ function renderCalendarGrid(monthStr, holidays, tasks) {
     });
 
     html += 
-      '<div class="' + cellClasses.join(' ') + '" id="cal_cell_' + dStr + '" data-date="' + dStr + '" onclick="selectCalendarDate(\'' + dStr + '\')">' +
+      '<div class="' + cellClasses.join(' ') + '" id="cal_cell_' + dStr + '" data-date="' + dStr + '" onclick="selectCalendarDate(\'' + dStr + '\', true)">' +
         '<div class="cal-day-header">' +
           '<span class="cal-day-number ' + (isToday ? 'today-pill' : '') + '">' + d + '</span>' +
           '<button type="button" class="cal-day-add-btn" title="Tambah task pada tanggal ini" onclick="event.stopPropagation(); openTaskModal(null, \'todo\', \'' + dStr + '\')">+</button>' +
@@ -812,7 +824,7 @@ function formatIndonesianFullDate(dateStr) {
   return days[dt.getDay()] + ', ' + d + ' ' + months[m] + ' ' + y;
 }
 
-function selectCalendarDate(dateStr) {
+function selectCalendarDate(dateStr, shouldScrollMobile) {
   selectedCalendarDate = dateStr;
 
   // Highlight active cell visually
@@ -917,6 +929,13 @@ function selectCalendarDate(dateStr) {
     tasksHtml;
 
   panel.style.display = 'flex';
+
+  // Smooth scroll to selected day panel on mobile when user taps a date
+  if (shouldScrollMobile && window.innerWidth <= 768) {
+    setTimeout(function() {
+      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 60);
+  }
 }
 
 // 2.5 HOLIDAYS MODAL CONTROLLER
