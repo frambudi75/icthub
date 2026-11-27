@@ -157,55 +157,45 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       min-height: 100vh;
       display: flex;
       width: 100%;
+      background: var(--bg-alt);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Seamless Cultural Motif Watermark across Full Screen */
+    .login-split-wrapper::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cg fill='none' stroke='%23008080' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M30 0 L60 30 L30 60 L0 30 Z' opacity='0.75'/%3E%3Cpath d='M30 10 L50 30 L30 50 L10 30 Z' opacity='0.85'/%3E%3Cpath d='M30 18 L34 26 L42 30 L34 34 L30 42 L26 34 L18 30 L26 26 Z'/%3E%3Ccircle cx='30' cy='30' r='2.5' fill='%23008080'/%3E%3Cpath d='M0 0 L10 10 M60 0 L50 10 M60 60 L50 50 M0 60 L10 50' opacity='0.6'/%3E%3Cpath d='M30 0 L30 6 M0 30 L6 30 M60 30 L54 30 M30 60 L30 54' opacity='0.8'/%3E%3Ccircle cx='30' cy='14' r='1.5' fill='%23008080'/%3E%3Ccircle cx='30' cy='46' r='1.5' fill='%23008080'/%3E%3Ccircle cx='14' cy='30' r='1.5' fill='%23008080'/%3E%3Ccircle cx='46' cy='30' r='1.5' fill='%23008080'/%3E%3C/g%3E%3C/svg%3E");
+      background-size: 58px 58px;
+      opacity: 0.17;
+      transition: opacity 0.3s ease;
+    }
+
+    [data-theme="dark"] .login-split-wrapper {
+      background: #071219;
+    }
+
+    [data-theme="dark"] .login-split-wrapper::before {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cg fill='none' stroke='%235eead4' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M30 0 L60 30 L30 60 L0 30 Z' opacity='0.75'/%3E%3Cpath d='M30 10 L50 30 L30 50 L10 30 Z' opacity='0.85'/%3E%3Cpath d='M30 18 L34 26 L42 30 L34 34 L30 42 L26 34 L18 30 L26 26 Z'/%3E%3Ccircle cx='30' cy='30' r='2.5' fill='%235eead4'/%3E%3Cpath d='M0 0 L10 10 M60 0 L50 10 M60 60 L50 50 M0 60 L10 50' opacity='0.6'/%3E%3Cpath d='M30 0 L30 6 M0 30 L6 30 M60 30 L54 30 M30 60 L30 54' opacity='0.8'/%3E%3Ccircle cx='30' cy='14' r='1.5' fill='%235eead4'/%3E%3Ccircle cx='30' cy='46' r='1.5' fill='%235eead4'/%3E%3Ccircle cx='14' cy='30' r='1.5' fill='%235eead4'/%3E%3Ccircle cx='46' cy='30' r='1.5' fill='%235eead4'/%3E%3C/g%3E%3C/svg%3E");
+      opacity: 0.18;
     }
 
     /* Left Hero Showcase */
     .login-hero-pane {
       flex: 1.15;
-      background: linear-gradient(145deg, #05161f 0%, #0a2d38 50%, #03141d 100%);
-      color: #ffffff;
+      background: transparent;
+      color: var(--text-main);
       padding: 3.5rem 3.5rem 2.5rem 3.5rem;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       position: relative;
-      overflow: hidden;
-    }
-
-    .login-hero-pane::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
-      background-size: 26px 26px;
-      pointer-events: none;
-      opacity: 0.65;
-    }
-
-    .login-hero-pane::after {
-      content: "";
-      position: absolute;
-      top: -150px;
-      right: -150px;
-      width: 450px;
-      height: 450px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(0, 128, 128, 0.38) 0%, transparent 70%);
-      pointer-events: none;
-      filter: blur(40px);
-      animation: floatOrb 12s ease-in-out infinite alternate;
-    }
-
-    @keyframes floatOrb {
-      0% {
-        transform: translate(0, 0) scale(1);
-      }
-      50% {
-        transform: translate(-30px, 40px) scale(1.12);
-      }
-      100% {
-        transform: translate(20px, 20px) scale(0.95);
-      }
+      border-right: 1px solid var(--border);
+      z-index: 2;
     }
 
     .hero-content {
@@ -218,15 +208,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       align-items: center;
       gap: 8px;
       padding: 0.4rem 0.9rem;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(0, 128, 128, 0.08);
+      border: 1px solid rgba(0, 128, 128, 0.22);
       border-radius: 999px;
       font-size: 0.8rem;
-      font-weight: 600;
-      color: #5eead4;
-      backdrop-filter: blur(10px);
+      font-weight: 700;
+      color: var(--primary);
       margin-bottom: 1.5rem;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
       animation: heroFadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
@@ -288,7 +277,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       height: 52px;
       max-width: 170px;
       object-fit: contain;
-      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.4));
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.08));
     }
 
     .hero-app-title {
@@ -297,15 +286,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       line-height: 1.2;
       letter-spacing: -0.02em;
       margin: 0 0 1rem 0;
-      background: linear-gradient(180deg, #ffffff 30%, #99f6e4 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      color: var(--text-main);
     }
 
     .hero-subtitle {
       font-size: 1rem;
       line-height: 1.6;
-      color: #94a3b8;
+      color: var(--text-muted);
       max-width: 520px;
       margin: 0 0 2.5rem 0;
     }
@@ -323,11 +310,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       align-items: flex-start;
       gap: 1rem;
       padding: 1rem 1.25rem;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
       border-radius: var(--radius-md, 12px);
-      backdrop-filter: blur(10px);
-      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.03);
+      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
     .hero-features-grid .hero-feature-card:nth-child(1) {
@@ -344,8 +331,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     .hero-feature-card:hover {
       transform: translateX(4px);
-      background: rgba(255, 255, 255, 0.07);
-      border-color: rgba(20, 184, 166, 0.4);
+      border-color: var(--primary);
+      box-shadow: 0 6px 18px rgba(0, 128, 128, 0.08);
     }
 
     .hero-feature-icon {
@@ -357,21 +344,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       justify-content: center;
       font-size: 1.2rem;
       flex-shrink: 0;
-      background: rgba(20, 184, 166, 0.15);
-      border: 1px solid rgba(20, 184, 166, 0.3);
-      color: #2dd4bf;
+      background: rgba(0, 128, 128, 0.1);
+      border: 1px solid rgba(0, 128, 128, 0.25);
+      color: var(--primary);
     }
 
     .hero-feature-title {
       font-size: 0.95rem;
       font-weight: 700;
-      color: #f1f5f9;
+      color: var(--text-main);
       margin: 0 0 0.2rem 0;
     }
 
     .hero-feature-text {
       font-size: 0.825rem;
-      color: #94a3b8;
+      color: var(--text-muted);
       line-height: 1.45;
       margin: 0;
     }
@@ -380,67 +367,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       position: relative;
       z-index: 2;
       padding-top: 1.75rem;
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      border-top: 1px solid var(--border);
       display: flex;
       justify-content: space-between;
       align-items: center;
       font-size: 0.78rem;
-      color: #64748b;
+      color: var(--text-subtle);
       flex-wrap: wrap;
       gap: 0.75rem;
     }
 
     .hero-footer-meta strong {
-      color: #cbd5e1;
+      color: var(--text-main);
     }
 
-    /* Right Auth Pane with Indonesian Melayu Deli Songket Motif Watermark */
+    /* Right Auth Pane */
     .login-auth-pane {
       flex: 0.95;
-      background: var(--bg-alt);
+      background: transparent;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       padding: 2.5rem 3.5rem;
       position: relative;
-      overflow: hidden;
-    }
-
-    /* Cultural Motif Watermark Layer (Clearly Visible & Refined) */
-    .login-auth-pane::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      z-index: 1;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cg fill='none' stroke='%23008080' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M30 0 L60 30 L30 60 L0 30 Z' opacity='0.75'/%3E%3Cpath d='M30 10 L50 30 L30 50 L10 30 Z' opacity='0.85'/%3E%3Cpath d='M30 18 L34 26 L42 30 L34 34 L30 42 L26 34 L18 30 L26 26 Z'/%3E%3Ccircle cx='30' cy='30' r='2.5' fill='%23008080'/%3E%3Cpath d='M0 0 L10 10 M60 0 L50 10 M60 60 L50 50 M0 60 L10 50' opacity='0.6'/%3E%3Cpath d='M30 0 L30 6 M0 30 L6 30 M60 30 L54 30 M30 60 L30 54' opacity='0.8'/%3E%3Ccircle cx='30' cy='14' r='1.5' fill='%23008080'/%3E%3Ccircle cx='30' cy='46' r='1.5' fill='%23008080'/%3E%3Ccircle cx='14' cy='30' r='1.5' fill='%23008080'/%3E%3Ccircle cx='46' cy='30' r='1.5' fill='%23008080'/%3E%3C/g%3E%3C/svg%3E");
-      background-size: 58px 58px;
-      opacity: 0.18;
-      transition: opacity 0.3s ease;
-    }
-
-    [data-theme="dark"] .login-auth-pane {
-      background: #091319;
-    }
-
-    [data-theme="dark"] .login-auth-pane::before {
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cg fill='none' stroke='%235eead4' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M30 0 L60 30 L30 60 L0 30 Z' opacity='0.75'/%3E%3Cpath d='M30 10 L50 30 L30 50 L10 30 Z' opacity='0.85'/%3E%3Cpath d='M30 18 L34 26 L42 30 L34 34 L30 42 L26 34 L18 30 L26 26 Z'/%3E%3Ccircle cx='30' cy='30' r='2.5' fill='%235eead4'/%3E%3Cpath d='M0 0 L10 10 M60 0 L50 10 M60 60 L50 50 M0 60 L10 50' opacity='0.6'/%3E%3Cpath d='M30 0 L30 6 M0 30 L6 30 M60 30 L54 30 M30 60 L30 54' opacity='0.8'/%3E%3Ccircle cx='30' cy='14' r='1.5' fill='%235eead4'/%3E%3Ccircle cx='30' cy='46' r='1.5' fill='%235eead4'/%3E%3Ccircle cx='14' cy='30' r='1.5' fill='%235eead4'/%3E%3Ccircle cx='46' cy='30' r='1.5' fill='%235eead4'/%3E%3C/g%3E%3C/svg%3E");
-      opacity: 0.20;
-    }
-
-    /* Ambient Corner Accent Glow */
-    .login-auth-pane::after {
-      content: "";
-      position: absolute;
-      bottom: -100px;
-      right: -100px;
-      width: 320px;
-      height: 320px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(0, 128, 128, 0.14) 0%, transparent 70%);
-      pointer-events: none;
-      filter: blur(40px);
-      z-index: 1;
+      z-index: 2;
     }
 
     .auth-top-bar,
