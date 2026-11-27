@@ -314,6 +314,17 @@ try {
     }
 } catch (\Throwable $eDb) {}
 
+// Cek status aset bermasalah / sedang servis untuk alert dashboard
+$assetAlertSummary = ['damaged' => 0, 'maintenance' => 0];
+try {
+    $stmtAssetAlert = $pdo->query("SELECT status, COUNT(*) AS cnt FROM assets WHERE status IN ('damaged', 'maintenance') GROUP BY status");
+    if ($stmtAssetAlert) {
+        while ($ar = $stmtAssetAlert->fetch(PDO::FETCH_ASSOC)) {
+            $assetAlertSummary[$ar['status']] = (int)$ar['cnt'];
+        }
+    }
+} catch (\Throwable $eAssetAlert) {}
+
 include __DIR__ . '/includes/header.php';
 ?>
 
@@ -346,6 +357,36 @@ include __DIR__ . '/includes/header.php';
       <span class="live-ops-stat"><?= app_icon('shield', 12) ?> SBU ICT KNO Bandara</span>
     </div>
   </div>
+
+  <?php if ($assetAlertSummary['damaged'] > 0 || $assetAlertSummary['maintenance'] > 0): ?>
+  <?php
+    $hasDamaged = $assetAlertSummary['damaged'] > 0;
+    $alertBg = $hasDamaged ? 'rgba(239, 68, 68, 0.08)' : 'rgba(245, 158, 11, 0.08)';
+    $alertBorder = $hasDamaged ? 'rgba(239, 68, 68, 0.3)' : 'rgba(245, 158, 11, 0.35)';
+    $alertColor = $hasDamaged ? '#dc2626' : '#b45309';
+    $alertTarget = $hasDamaged ? 'inventory?status=damaged' : 'inventory?status=maintenance';
+  ?>
+  <div class="dash-animate-item dash-delay-1" style="background: <?= $alertBg ?>; border: 1px solid <?= $alertBorder ?>; border-radius: var(--radius-md); padding: 0.75rem 1.1rem; margin-bottom: 1.25rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+    <div style="display: flex; align-items: center; gap: 10px; color: <?= $alertColor ?>; font-size: 0.85rem; font-weight: 700;">
+      <?= app_icon('alert-triangle', 18, '', $alertColor) ?>
+      <span>
+        Status Inventaris Aset:
+        <?php if ($assetAlertSummary['damaged'] > 0): ?>
+          <strong><?= $assetAlertSummary['damaged'] ?> perangkat Rusak / Gangguan</strong>
+        <?php endif; ?>
+        <?php if ($assetAlertSummary['damaged'] > 0 && $assetAlertSummary['maintenance'] > 0): ?>
+          &bull;
+        <?php endif; ?>
+        <?php if ($assetAlertSummary['maintenance'] > 0): ?>
+          <strong><?= $assetAlertSummary['maintenance'] ?> perangkat Sedang Servis</strong>
+        <?php endif; ?>
+      </span>
+    </div>
+    <a href="<?= $alertTarget ?>" class="btn btn-sm" style="background: #ffffff; color: <?= $alertColor ?>; border: 1px solid <?= $alertBorder ?>; font-weight: 700; font-size: 0.78rem; padding: 5px 12px; border-radius: 6px; text-decoration: none; white-space: nowrap;">
+      Tinjau di Inventaris &rarr;
+    </a>
+  </div>
+  <?php endif; ?>
 
   <?php if (!$isAdmin): ?>
     <!-- ==================================================================== -->

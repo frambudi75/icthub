@@ -57,6 +57,12 @@ require_once __DIR__ . '/includes/header.php';
         <span>Cetak Label HVS (A4)</span>
       </a>
 
+      <!-- Export CSV / Excel (Semua User) -->
+      <button type="button" class="btn btn-secondary btn-inventory-header" onclick="exportAssetsCsv()" title="Unduh Daftar Aset dalam Format CSV / Excel">
+        <?= app_icon('download', 16) ?>
+        <span>Export CSV</span>
+      </button>
+
       <?php if ($canManageMaster): ?>
       <!-- Kelola Kategori (Admin Only) -->
       <button type="button" class="btn btn-secondary btn-inventory-header" onclick="openCategoriesModal()" title="Kelola Kategori Kustom Aset">
@@ -147,6 +153,7 @@ require_once __DIR__ . '/includes/header.php';
           <option value="damaged">🔴 Rusak / Gangguan</option>
           <option value="standby">🔵 Cadangan / Standby</option>
           <option value="decommissioned">⚫ Afkir / Rusak Permanen</option>
+          <option value="warranty_alert">⏳ Garansi Habis / &lt; 90 Hari</option>
         </select>
       </div>
 
@@ -1372,6 +1379,108 @@ require_once __DIR__ . '/includes/header.php';
   color: var(--text-main);
 }
 
+/* Warranty Alert Badges */
+.inv-warranty-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  margin-top: 4px;
+  white-space: nowrap;
+}
+.warranty-expired {
+  background: #fee2e2;
+  color: #dc2626;
+  border: 1px solid #fca5a5;
+}
+.warranty-soon {
+  background: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+
+/* Mobile Modal & Detail Layout Polish */
+#asset_detail_modal .btn-close-modal {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-alt);
+  color: var(--text-main);
+  font-size: 1.25rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+@media (max-width: 680px) {
+  .workspace-modal-dialog {
+    width: calc(100vw - 18px) !important;
+    max-width: calc(100vw - 18px) !important;
+    max-height: 92vh !important;
+    margin: 9px !important;
+    border-radius: 14px !important;
+  }
+  .workspace-modal-header {
+    padding: 0.9rem 1rem !important;
+  }
+  .workspace-modal-body {
+    padding: 1rem !important;
+  }
+  .inv-modal-tabs-strip {
+    padding: 4px 10px 0 10px;
+    overflow-x: auto;
+  }
+  .inv-modal-tab-btn {
+    padding: 10px 12px;
+    white-space: nowrap;
+  }
+  .inv-spec-table tbody,
+  .inv-spec-table tr {
+    display: block;
+    width: 100%;
+  }
+  .inv-spec-table tr {
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .inv-spec-table td {
+    display: block;
+    width: 100% !important;
+    padding: 0 !important;
+    border-bottom: none !important;
+  }
+  .inv-spec-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-bottom: 2px;
+  }
+  .inv-spec-val {
+    font-size: 0.88rem;
+  }
+  .inv-qr-preview-card {
+    padding: 1rem;
+  }
+  .workspace-modal-footer {
+    flex-direction: column-reverse !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    padding: 0.9rem 1rem !important;
+  }
+  .workspace-modal-footer .btn {
+    width: 100%;
+    min-height: 40px;
+    justify-content: center;
+  }
+}
+
 .inv-qr-preview-card {
   background: var(--bg-alt);
   border: 1px solid var(--border);
@@ -1611,10 +1720,17 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('btn_view_table').classList.remove('active');
     document.getElementById('btn_view_grid').classList.add('active');
   }
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const statusParam = urlParams.get('status');
+  if (statusParam) {
+    const statusSel = document.getElementById('filter_status');
+    if (statusSel) statusSel.value = statusParam;
+  }
+
   loadAssets();
 
   // Auto-open asset detail if opened via QR link (?code=... or ?scan=...)
-  const urlParams = new URLSearchParams(window.location.search);
   const qrCodeParam = urlParams.get('code') || urlParams.get('scan');
   if (qrCodeParam && qrCodeParam.trim() !== '') {
     handleScannedQrResult(qrCodeParam.trim());
@@ -1738,6 +1854,36 @@ function getStatusBadgeHtml(status) {
   return `<span class="asset-status-badge ${cls}">${label}</span>`;
 }
 
+function getWarrantyBadgeHtml(warrantyDate) {
+  if (!warrantyDate) return '';
+  const parts = String(warrantyDate).split('-');
+  if (parts.length !== 3) return '';
+  const target = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const diffDays = Math.floor((target - today) / 86400000);
+  if (diffDays < 0) {
+    return `<span class="inv-warranty-badge warranty-expired" title="Garansi berakhir ${escapeHtml(warrantyDate)}">⚠️ Garansi Habis</span>`;
+  }
+  if (diffDays <= 90) {
+    return `<span class="inv-warranty-badge warranty-soon" title="Garansi berakhir ${escapeHtml(warrantyDate)}">⏳ Garansi ${diffDays} hr lagi</span>`;
+  }
+  return '';
+}
+
+function exportAssetsCsv() {
+  const search = document.getElementById('inventory_search').value.trim();
+  const siteId = document.getElementById('filter_site').value;
+  const status = document.getElementById('filter_status').value;
+
+  let url = 'api/inventory.php?action=export_csv';
+  if (search) url += '&search=' + encodeURIComponent(search);
+  if (selectedCategoryFilter) url += '&category_id=' + encodeURIComponent(selectedCategoryFilter);
+  if (siteId) url += '&site_id=' + encodeURIComponent(siteId);
+  if (status) url += '&status=' + encodeURIComponent(status);
+  window.location.href = url;
+}
+
 // 2. RENDER TABLE VIEW
 function renderTableView(assets) {
   const tbody = document.getElementById('assets_table_body');
@@ -1760,6 +1906,7 @@ function renderTableView(assets) {
             ${escapeHtml(a.name)}
           </a>
           ${brandModel ? `<span class="asset-table-sub">${escapeHtml(brandModel)}</span>` : ''}
+          ${getWarrantyBadgeHtml(a.warranty_expiry)}
         </td>
         <td>
           <span class="inv-cat-pill" style="background-color: ${catColor}15; color: ${catColor}; border: 1px solid ${catColor}35;">
@@ -1834,6 +1981,7 @@ function renderGridView(assets) {
         <div class="inv-card-meta">
           <div>📍 <strong>${siteText}</strong> ${a.location_detail ? `(${escapeHtml(a.location_detail)})` : ''}</div>
           <div style="font-family: monospace; margin-top: 2px;">SN: ${escapeHtml(a.serial_number || '-')}</div>
+          ${getWarrantyBadgeHtml(a.warranty_expiry) ? `<div>${getWarrantyBadgeHtml(a.warranty_expiry)}</div>` : ''}
         </div>
 
         <div class="inv-card-footer">
@@ -1883,7 +2031,8 @@ function openAssetDetailModal(assetId) {
       document.getElementById('dt_location_detail').textContent = a.location_detail || '-';
       document.getElementById('dt_status').innerHTML = getStatusBadgeHtml(a.status);
       document.getElementById('dt_purchase_date').textContent = a.purchase_date || '-';
-      document.getElementById('dt_warranty').textContent = a.warranty_expiry || '-';
+      const warrantyBadge = getWarrantyBadgeHtml(a.warranty_expiry);
+      document.getElementById('dt_warranty').innerHTML = escapeHtml(a.warranty_expiry || '-') + (warrantyBadge ? ' &nbsp;' + warrantyBadge : '');
       document.getElementById('dt_notes').textContent = a.notes || '-';
 
       // Generate Sharp QR Code via QRious (encodes direct URL to this asset)

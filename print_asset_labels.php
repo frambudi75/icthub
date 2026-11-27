@@ -118,6 +118,7 @@ $logoPath = get_report_kop_logo();
     }
 
     .sticker-card {
+      position: relative;
       border: 1px dashed #94a3b8;
       border-radius: 4px;
       padding: 3mm 3.5mm;
@@ -290,6 +291,7 @@ $logoPath = get_report_kop_logo();
       }
 
       .sticker-card {
+      position: relative;
         border: 0.75px dashed #94a3b8 !important;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
@@ -336,7 +338,17 @@ $logoPath = get_report_kop_logo();
         <?php endforeach; ?>
       </select>
 
-      <button type="button" class="btn btn-sm btn-primary" onclick="window.print()" style="white-space: nowrap; font-weight: 700;">
+      <button type="button" class="btn btn-sm btn-secondary" onclick="toggleAllStickers(true)" style="white-space: nowrap;">
+        Pilih Semua
+      </button>
+      <button type="button" class="btn btn-sm btn-secondary" onclick="toggleAllStickers(false)" style="white-space: nowrap;">
+        Batal Pilih
+      </button>
+      <span id="selected_sticker_count" style="font-size: 0.78rem; font-weight: 700; color: #0f766e; background: #ccfbf1; padding: 4px 10px; border-radius: 999px; white-space: nowrap;">
+        Terpilih: <?= count($assets) ?>
+      </span>
+
+      <button type="button" class="btn btn-sm btn-primary" onclick="printSelectedStickers()" style="white-space: nowrap; font-weight: 700;">
         <?= app_icon('printer', 14, '', '#fff') ?>
         <span>Cetak Lembaran HVS (A4)</span>
       </button>
@@ -366,6 +378,10 @@ $logoPath = get_report_kop_logo();
           $cat = htmlspecialchars($a['cat_name'] ?: 'ASET');
         ?>
         <div class="sticker-card">
+          <label class="sticker-select-check" title="Centang untuk ikut dicetak" style="position: absolute; top: 4px; right: 4px; z-index: 5; background: rgba(255,255,255,0.92); border: 1px solid #cbd5e1; border-radius: 4px; padding: 1px 4px; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; font-size: 10px; font-weight: 700; color: #0f766e;">
+            <input type="checkbox" class="sticker-chk" checked onchange="onStickerCheckChange(this)" style="margin: 0; cursor: pointer;">
+            <span>Cetak</span>
+          </label>
           <div class="sticker-header">
             <div class="sticker-logo-box">
               <img src="<?= htmlspecialchars($logoPath) ?>" alt="APSD" class="sticker-logo-img">
@@ -418,6 +434,48 @@ $logoPath = get_report_kop_logo();
         }
       });
     });
+
+    function updateSelectedCount() {
+      const chks = document.querySelectorAll('.sticker-chk');
+      let count = 0;
+      chks.forEach(c => {
+        const card = c.closest('.sticker-card');
+        if (c.checked) {
+          count++;
+          if (card) {
+            card.classList.remove('unselected-for-print');
+            card.style.opacity = '1';
+          }
+        } else {
+          if (card) {
+            card.classList.add('unselected-for-print');
+            card.style.opacity = '0.4';
+          }
+        }
+      });
+      const badge = document.getElementById('selected_sticker_count');
+      if (badge) badge.textContent = 'Terpilih: ' + count;
+    }
+
+    function onStickerCheckChange() {
+      updateSelectedCount();
+    }
+
+    function toggleAllStickers(checked) {
+      document.querySelectorAll('.sticker-chk').forEach(c => {
+        c.checked = checked;
+      });
+      updateSelectedCount();
+    }
+
+    function printSelectedStickers() {
+      const checkedCount = document.querySelectorAll('.sticker-chk:checked').length;
+      if (checkedCount === 0) {
+        alert('Pilih minimal 1 stiker aset yang ingin dicetak.');
+        return;
+      }
+      window.print();
+    }
   </script>
 </body>
 </html>

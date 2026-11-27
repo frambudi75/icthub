@@ -43,10 +43,8 @@ try {
 
     $action = $_POST['action'] ?? $_GET['action'] ?? 'list';
 
-    // =========================================================================
-    // 1. ACTION: LIST ASSETS (Read by all)
-    // =========================================================================
-    if ($action === 'list') {
+    // Shared filter builder for list & export_csv
+    $buildAssetFilter = static function () use (&$params): string {
         $search = trim($_GET['search'] ?? '');
         $categoryId = isset($_GET['category_id']) && $_GET['category_id'] !== '' ? (int)$_GET['category_id'] : null;
         $siteId = isset($_GET['site_id']) && $_GET['site_id'] !== '' ? (int)$_GET['site_id'] : null;
@@ -73,10 +71,24 @@ try {
             $params[] = $siteId;
         }
 
-        if (!empty($status) && $status !== 'all') {
+        if ($status === 'warranty_alert') {
+            $limitDate = date('Y-m-d', strtotime('+90 days'));
+            $where[] = "a.warranty_expiry IS NOT NULL AND a.warranty_expiry != '' AND a.warranty_expiry <= ?";
+            $params[] = $limitDate;
+        } elseif (!empty($status) && $status !== 'all') {
             $where[] = "a.status = ?";
             $params[] = $status;
         }
+
+        return !empty($where) ? (' WHERE ' . implode(' AND ', $where)) : '';
+    };
+
+    // =========================================================================
+    // 1. ACTION: LIST ASSETS (Read by all)
+    // =========================================================================
+    if ($action === 'list') {
+        $params = [];
+        $whereSql = $buildAssetFilter();
 
         $sql = "
             SELECT a.*, 
@@ -85,13 +97,9 @@ try {
             FROM assets a
             LEFT JOIN sites s ON a.site_id = s.id
             LEFT JOIN asset_categories c ON a.category_id = c.id
+            {$whereSql}
+            ORDER BY a.updated_at DESC, a.id DESC
         ";
-
-        if (!empty($where)) {
-            $sql .= " WHERE " . implode(' AND ', $where);
-        }
-
-        $sql .= " ORDER BY a.updated_at DESC, a.id DESC";
 
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
@@ -134,6 +142,95 @@ try {
             'summary' => $summary,
             'total_filtered' => count($assets)
         ]);
+    }
+
+    // =========================================================================
+    // 1B. ACTION: EXPORT CSV (Read by all, respects active filters)
+    // =========================================================================
+    elseif ($action === 'export_csv') {
+        $params = [];
+        $whereSql = $buildAssetFilter();
+
+        $sql = "
+            SELECT a.*, 
+                   s.site_name,
+                   c.name AS cat_name,
+                   (SELECT COUNT(*) FROM asset_logs al WHERE al.asset_id = a.id) AS total_logs
+            FROM assets a
+            LEFT JOIN sites s ON a.site_id = s.id
+            LEFT JOIN asset_categories c ON a.category_id = c.id
+            {$whereSql}
+            ORDER BY a.site_id ASC, a.asset_code ASC
+        ";
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+        $filename = 'inventaris_aset_' . date('Y-m-d') . '.csv';
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        header('Pragma: no-cache');
+        header('Expires: 0');
+
+        $out = fopen('php://output', 'w');
+        fwrite($out, "\xEF\xBB\xBF");
+
+        fputcsv($out, [
+            'Kode Aset', 'Nama Perangkat', 'Kategori', 'Brand', 'Model/Tipe',
+            'Nomor Seri (SN)', 'IP Address', 'MAC Address', 'Lokasi Site',
+            'Posisi Rak / Detail', 'Status Kondisi', 'Tgl Pengadaan',
+            'Garansi Berakhir', 'Status Garansi', 'Total Riwayat Log', 'Catatan'
+        ]);
+
+        $statusLabels = [
+            'normal' => 'Normal',
+            'maintenance' => 'Servis / Dirawat',
+            'damaged' => 'Rusak / Gangguan',
+            'standby' => 'Cadangan / Standby',
+            'decommissioned' => 'Afkir / Nonaktif'
+        ];
+        $todayTs = strtotime(date('Y-m-d'));
+
+        foreach ($rows as $r) {
+            $warrantyState = '-';
+            if (!empty($r['warranty_expiry'])) {
+                $wTs = strtotime($r['warranty_expiry']);
+                if ($wTs !== false) {
+                    $diffDays = (int)floor(($wTs - $todayTs) / 86400);
+                    if ($diffDays < 0) {
+                        $warrantyState = 'Expired';
+                    } elseif ($diffDays <= 90) {
+                        $warrantyState = 'Segera Habis (' . $diffDays . ' hari)';
+                    } else {
+                        $warrantyState = 'Aktif';
+                    }
+                }
+            }
+
+            fputcsv($out, [
+                $r['asset_code'] ?? '',
+                $r['name'] ?? '',
+                $r['cat_name'] ?? 'Lainnya',
+                $r['brand'] ?? '',
+                $r['model_type'] ?? '',
+                $r['serial_number'] ?? '',
+                $r['ip_address'] ?? '',
+                $r['mac_address'] ?? '',
+                $r['site_name'] ?? 'Gudang Cadangan',
+                $r['location_detail'] ?? '',
+                $statusLabels[$r['status'] ?? 'normal'] ?? ($r['status'] ?? ''),
+                $r['purchase_date'] ?? '',
+                $r['warranty_expiry'] ?? '',
+                $warrantyState,
+                (int)($r['total_logs'] ?? 0),
+                $r['notes'] ?? ''
+            ]);
+        }
+        fclose($out);
+        exit;
     }
 
     // =========================================================================
