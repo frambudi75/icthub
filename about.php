@@ -339,12 +339,29 @@ include __DIR__ . '/includes/header.php';
     <div class="settings-card-body" style="padding: 1.5rem;">
       <div style="position: relative; padding-left: 20px; border-left: 2px solid var(--border);">
         
-        <!-- v3.0.0 -->
+        <!-- v3.1.0 -->
         <div style="margin-bottom: 1.75rem; position: relative;">
           <div style="position: absolute; left: -26px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--primary); border: 2px solid var(--bg-surface);"></div>
           <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-            <strong style="font-size: 0.92rem; color: var(--text-main);">Versi 3.0.0</strong>
+            <strong style="font-size: 0.92rem; color: var(--text-main);">Versi 3.1.0</strong>
             <span class="badge" style="background: rgba(0, 128, 128, 0.12); color: var(--primary); font-size: 0.7rem; font-weight: 700;">Rilis Terbaru</span>
+            <span style="font-size: 0.75rem; color: var(--text-subtle);">27 November 2026</span>
+          </div>
+          <ul style="font-size: 0.78rem; color: var(--text-subtle); margin: 6px 0 0 0; padding-left: 18px; line-height: 1.5;">
+            <li><strong>Ruang Kerja Personal (Private Workspace)</strong>: Modul produktivitas mandiri terisolasi per pengguna dengan Papan Kanban 4 kolom (To Do, In Progress, Pending/Kendala, Done), drag &amp; drop kartu, dan catatan bebas tak terbatas.</li>
+            <li><strong>Kalender Agenda Terpadu Hari Libur Nasional (SKB 3 Menteri)</strong>: Integrasi jadwal 69 Hari Libur Nasional &amp; Cuti Bersama resmi RI (2025–2027) secara offline-first, dilengkapi dialog penjelajah jadwal libur lengkap dan lompat tanggal otomatis.</li>
+            <li><strong>Panel Detail Agenda Harian &amp; Quick-Complete Checkbox</strong>: Menampilkan agenda lengkap saat tanggal diklik, dengan kotak centang satu-klik instan untuk menandai selesai/belum selesai dengan micro-animasi pop.</li>
+            <li><strong>Desain Responsif Layar Sentuh &amp; Carousel Mobile</strong>: Papan Kanban bertransformasi menjadi carousel geser horizontal ramah jempol (scroll-snap) pada perangkat ponsel dan tablet.</li>
+            <li><strong>Notifikasi &amp; Pengingat Deadline</strong>: Integrasi otomatis pengingat tugas mendekati atau melewati tenggat waktu (*overdue*) pada lonceng notifikasi header aplikasi.</li>
+            <li><strong>Kompatibilitas Penuh PHP 8.2 &ndash; PHP 8.5+</strong>: Pembaruan pemanggilan fungsi jaringan Discord Webhook dan database driver sesuai standar PHP modern.</li>
+          </ul>
+        </div>
+
+        <!-- v3.0.0 -->
+        <div style="margin-bottom: 1.75rem; position: relative;">
+          <div style="position: absolute; left: -26px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: #0284c7; border: 2px solid var(--bg-surface);"></div>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <strong style="font-size: 0.92rem; color: var(--text-main);">Versi 3.0.0</strong>
             <span style="font-size: 0.75rem; color: var(--text-subtle);">21 Oktober 2026</span>
           </div>
           <ul style="font-size: 0.78rem; color: var(--text-subtle); margin: 6px 0 0 0; padding-left: 18px; line-height: 1.5;">
