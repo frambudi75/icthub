@@ -455,13 +455,20 @@ include __DIR__ . '/includes/header.php';
                 $lastLoginFormatted = $u['last_login'] ? date('d/m/Y H:i', strtotime($u['last_login'])) : 'Belum pernah';
                 $searchMeta = strtolower($u['full_name'] . ' ' . $u['username'] . ' ' . ($u['jabatan'] ?? '') . ' ' . $u['role']);
                 $initials = strtoupper(substr(trim($u['full_name'] ?: $u['username']), 0, 2));
+                $uAvatarPath = $u['avatar_path'] ?? '';
+                $uHasAvatar = !empty($uAvatarPath) && file_exists(__DIR__ . '/' . $uAvatarPath);
+                $uAvatarUrl = $uHasAvatar ? (htmlspecialchars($uAvatarPath) . '?v=' . @filemtime(__DIR__ . '/' . $uAvatarPath)) : '';
               ?>
               <tr class="user-row" data-search="<?= htmlspecialchars($searchMeta) ?>" data-role="<?= htmlspecialchars($u['role']) ?>">
                 <td style="font-weight: 700; color: var(--text-subtle); width: 45px; text-align: center;"><?= $idx + 1 ?></td>
                 <td>
                   <div style="display: flex; align-items: center; gap: 12px;">
-                    <div class="user-table-avatar <?= $roleClass ?>" title="Role: <?= $roleLabel ?>">
-                      <?= htmlspecialchars($initials) ?>
+                    <div class="user-table-avatar <?= $roleClass ?>" style="overflow: hidden;" title="Role: <?= $roleLabel ?>">
+                      <?php if ($uHasAvatar): ?>
+                        <img src="<?= $uAvatarUrl ?>" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover; display: block;">
+                      <?php else: ?>
+                        <?= htmlspecialchars($initials) ?>
+                      <?php endif; ?>
                     </div>
                     <div>
                       <div style="display: flex; align-items: center; gap: 6px;">
@@ -548,12 +555,19 @@ include __DIR__ . '/includes/header.php';
             $lastLoginFormatted = $u['last_login'] ? date('d/m/Y H:i', strtotime($u['last_login'])) : 'Belum pernah login';
             $searchMeta = strtolower($u['full_name'] . ' ' . $u['username'] . ' ' . ($u['jabatan'] ?? '') . ' ' . $u['role']);
             $initials = strtoupper(substr(trim($u['full_name'] ?: $u['username']), 0, 2));
+            $uAvatarPath = $u['avatar_path'] ?? '';
+            $uHasAvatar = !empty($uAvatarPath) && file_exists(__DIR__ . '/' . $uAvatarPath);
+            $uAvatarUrl = $uHasAvatar ? (htmlspecialchars($uAvatarPath) . '?v=' . @filemtime(__DIR__ . '/' . $uAvatarPath)) : '';
           ?>
           <div class="mobile-user-card user-row" data-search="<?= htmlspecialchars($searchMeta) ?>" data-role="<?= htmlspecialchars($u['role']) ?>">
             <div class="mobile-user-card-header">
               <div class="mobile-user-info">
-                <div class="mobile-user-avatar <?= $roleClass ?>">
-                  <?= htmlspecialchars($initials) ?>
+                <div class="mobile-user-avatar <?= $roleClass ?>" style="overflow: hidden;">
+                  <?php if ($uHasAvatar): ?>
+                    <img src="<?= $uAvatarUrl ?>" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover; display: block;">
+                  <?php else: ?>
+                    <?= htmlspecialchars($initials) ?>
+                  <?php endif; ?>
                 </div>
                 <div>
                   <div style="font-weight: 800; font-size: 0.95rem; color: var(--text-main); display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
