@@ -403,13 +403,15 @@ $logoPath = get_report_kop_logo();
   <!-- Generate All QR Codes via QRious in batch -->
   <script>
     document.addEventListener('DOMContentLoaded', function() {
+      const basePath = window.location.pathname.replace(/\/[^\/]*$/, '');
       const canvases = document.querySelectorAll('.sticker-qr-canvas');
       canvases.forEach(function(canvas) {
         const code = canvas.getAttribute('data-code');
         if (code) {
+          const qrUrl = window.location.origin + basePath + '/inventory?code=' + encodeURIComponent(code);
           new QRious({
             element: canvas,
-            value: code,
+            value: qrUrl,
             size: 140,
             level: 'H'
           });

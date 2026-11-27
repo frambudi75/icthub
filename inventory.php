@@ -67,7 +67,7 @@ require_once __DIR__ . '/includes/header.php';
       <!-- Tambah Aset Baru (Admin Only) -->
       <button type="button" class="btn btn-primary btn-inventory-header" onclick="openAssetModal(null)" title="Daftarkan Perangkat Aset Baru">
         <?= app_icon('plus', 16, '', '#ffffff') ?>
-        <span>+ Tambah Aset</span>
+        <span>Tambah Aset</span>
       </button>
       <?php endif; ?>
     </div>
@@ -736,43 +736,45 @@ require_once __DIR__ . '/includes/header.php';
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 14px;
-  margin-bottom: 1.5rem;
+  gap: 16px;
+  margin-bottom: 1.75rem;
 }
 .inventory-title-group {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 .inventory-main-title {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 1.45rem;
+  font-size: 1.5rem;
   font-weight: 800;
   color: var(--text-main);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   margin: 0;
 }
 .inventory-subtitle {
-  font-size: 0.85rem;
+  font-size: 0.86rem;
   color: var(--text-muted);
   margin: 0;
+  line-height: 1.45;
 }
 .inventory-header-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 .btn-inventory-header {
-  height: 38px;
+  height: 40px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.82rem;
+  justify-content: center;
+  gap: 7px;
+  font-size: 0.84rem;
   font-weight: 700;
-  padding: 0 14px;
+  padding: 0 16px;
   border-radius: var(--radius-md);
   text-decoration: none;
   white-space: nowrap;
@@ -782,28 +784,63 @@ require_once __DIR__ . '/includes/header.php';
 .inventory-kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-  margin-bottom: 1.5rem;
+  gap: 16px;
+  margin-bottom: 1.75rem;
 }
 @media (max-width: 992px) {
   .inventory-kpi-grid {
     grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+}
+@media (max-width: 768px) {
+  .inventory-header-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    margin-bottom: 1.25rem;
+  }
+  .inventory-main-title {
+    font-size: 1.25rem;
+  }
+  .inventory-header-actions {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .btn-inventory-header {
+    width: 100%;
+    height: 40px;
+    padding: 0 10px;
+    font-size: 0.8rem;
   }
 }
 @media (max-width: 480px) {
   .inventory-kpi-grid {
     grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
+    gap: 10px;
+    margin-bottom: 1.25rem;
+  }
+  .inv-kpi-card {
+    padding: 0.8rem 0.85rem !important;
+    gap: 10px !important;
+  }
+  .inv-kpi-icon {
+    width: 34px !important;
+    height: 34px !important;
+  }
+  .inv-kpi-num {
+    font-size: 1.15rem !important;
   }
 }
 .inv-kpi-card {
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 0.85rem 1rem;
+  padding: 1.1rem 1.25rem;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   box-shadow: 0 1px 3px rgba(0,0,0,0.03);
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
@@ -841,23 +878,56 @@ require_once __DIR__ . '/includes/header.php';
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 1rem 1.25rem;
-  margin-bottom: 1.25rem;
+  padding: 1.25rem 1.4rem;
+  margin-bottom: 1.5rem;
   box-shadow: 0 1px 4px rgba(0,0,0,0.03);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 .inv-controls-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 .inv-search-wrapper {
   position: relative;
   flex: 2;
   min-width: 240px;
+}
+@media (max-width: 768px) {
+  .inventory-controls-card {
+    padding: 1rem;
+    gap: 12px;
+    margin-bottom: 1.25rem;
+  }
+  .inv-controls-row {
+    gap: 10px;
+  }
+  .inv-search-wrapper {
+    flex: 1 1 100%;
+    min-width: 100%;
+  }
+  .inv-select-wrapper {
+    flex: 1 1 calc(50% - 5px);
+    min-width: 140px;
+  }
+  .inv-view-toggle-box {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+  .inv-toggle-btn {
+    flex: 1;
+    justify-content: center;
+    padding: 7px 10px;
+  }
+}
+@media (max-width: 480px) {
+  .inv-select-wrapper {
+    flex: 1 1 100%;
+  }
 }
 .inv-search-icon {
   position: absolute;
@@ -1010,16 +1080,17 @@ require_once __DIR__ . '/includes/header.php';
   border-bottom: 1px solid var(--border);
 }
 .inv-data-table th {
-  padding: 0.75rem 1rem;
-  font-size: 0.75rem;
+  padding: 0.9rem 1.15rem;
+  font-size: 0.74rem;
   font-weight: 800;
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;
   text-align: left;
+  white-space: nowrap;
 }
 .inv-data-table td {
-  padding: 0.85rem 1rem;
+  padding: 1.05rem 1.15rem;
   border-bottom: 1px solid var(--border);
   vertical-align: middle;
 }
@@ -1106,19 +1177,19 @@ require_once __DIR__ . '/includes/header.php';
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 6px;
   white-space: nowrap;
 }
 .inv-btn-act {
-  height: 29px;
-  padding: 0 8px;
-  border-radius: 5px;
-  font-size: 0.74rem;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 0.76rem;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 5px;
   cursor: pointer;
   border: 1px solid transparent;
   text-decoration: none;
@@ -1168,8 +1239,25 @@ require_once __DIR__ . '/includes/header.php';
 .inv-cards-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 14px;
-  margin-bottom: 1.5rem;
+  gap: 16px;
+  margin-bottom: 1.75rem;
+}
+@media (max-width: 640px) {
+  .inv-cards-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .inv-grid-card {
+    padding: 1rem;
+  }
+  .inv-card-footer {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .inv-card-footer .inv-btn-act {
+    flex: 1 1 auto;
+    height: 36px;
+  }
 }
 .inv-grid-card {
   background: var(--bg-card);
@@ -1506,7 +1594,19 @@ let qrScanInterval = null;
 const canManageMaster = <?= $canManageMaster ? 'true' : 'false' ?>;
 
 document.addEventListener('DOMContentLoaded', function() {
+  if (window.innerWidth <= 768) {
+    currentAssetView = 'grid';
+    document.getElementById('btn_view_table').classList.remove('active');
+    document.getElementById('btn_view_grid').classList.add('active');
+  }
   loadAssets();
+
+  // Auto-open asset detail if opened via QR link (?code=... or ?scan=...)
+  const urlParams = new URLSearchParams(window.location.search);
+  const qrCodeParam = urlParams.get('code') || urlParams.get('scan');
+  if (qrCodeParam && qrCodeParam.trim() !== '') {
+    handleScannedQrResult(qrCodeParam.trim());
+  }
 });
 
 // 1. FETCH & RENDER ASSETS
@@ -1774,12 +1874,14 @@ function openAssetDetailModal(assetId) {
       document.getElementById('dt_warranty').textContent = a.warranty_expiry || '-';
       document.getElementById('dt_notes').textContent = a.notes || '-';
 
-      // Generate Sharp QR Code via QRious
+      // Generate Sharp QR Code via QRious (encodes direct URL to this asset)
+      const basePath = window.location.pathname.replace(/\/[^\/]*$/, '');
+      const qrUrl = window.location.origin + basePath + '/inventory?code=' + encodeURIComponent(a.asset_code);
       document.getElementById('detail_qr_label').textContent = a.asset_code;
       const canvas = document.getElementById('detail_qr_canvas');
       new QRious({
         element: canvas,
-        value: a.asset_code,
+        value: qrUrl,
         size: 150,
         level: 'H'
       });
@@ -2236,9 +2338,19 @@ function closeQrScannerModal() {
   document.getElementById('qr_scanner_modal').style.display = 'none';
 }
 
-function handleScannedQrResult(codeVal) {
-  if (!codeVal) return;
+function handleScannedQrResult(rawVal) {
+  if (!rawVal) return;
   closeQrScannerModal();
+
+  let codeVal = rawVal.trim();
+  // Extract ?code=... or ?scan=... if QR contains a URL
+  if (codeVal.startsWith('http://') || codeVal.startsWith('https://')) {
+    try {
+      const parsed = new URL(codeVal);
+      const paramCode = parsed.searchParams.get('code') || parsed.searchParams.get('scan');
+      if (paramCode) codeVal = paramCode.trim();
+    } catch (e) {}
+  }
 
   fetch('api/inventory.php?action=detail&code=' + encodeURIComponent(codeVal) + '&t=' + Date.now())
     .then(r => r.json())

@@ -151,7 +151,7 @@ $sysAppLogo = get_system_setting('app_logo_path', 'assets/img/logo_ias.png?v=3')
             <a href="inventory" class="sidebar-nav-item <?= ($curPage === 'inventory.php') ? 'active' : '' ?>" title="Inventaris &amp; Manajemen Aset Perangkat (IT, Server &amp; MEP)">
               <span class="sidebar-nav-icon"><?= app_icon('server', 18) ?></span>
               <span>Inventaris Aset</span>
-              <span class="sidebar-nav-badge" style="background: rgba(0, 128, 128, 0.15); color: var(--primary); border: 1px solid rgba(0, 128, 128, 0.3);">Aset &amp; QR</span>
+              <span class="sidebar-nav-badge" style="background: rgba(0, 128, 128, 0.15); color: var(--primary); border: 1px solid rgba(0, 128, 128, 0.3); white-space: nowrap;">QR</span>
             </a>
           </li>
           <li>
