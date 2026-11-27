@@ -335,6 +335,14 @@ function auto_repair_database(PDO $pdo, bool $forceCheck = false): array {
             }
         } catch (Exception $e) {}
 
+        try {
+            $holidayCount = (int)$pdo->query("SELECT COUNT(*) FROM national_holidays")->fetchColumn();
+            if ($holidayCount === 0) {
+                seed_default_national_holidays_if_empty($pdo);
+                $report['seeds_restored'][] = 'national_holidays (tabel kosong dipulihkan)';
+            }
+        } catch (Exception $e) {}
+
         // 5. Pemeriksaan Kerusakan / Corrupted Tables (jika $forceCheck = true)
         if ($forceCheck) {
             if ($driver === 'sqlite') {

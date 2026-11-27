@@ -199,6 +199,10 @@ include __DIR__ . '/includes/header.php';
         </div>
 
         <div class="calendar-nav-right">
+          <button type="button" class="btn btn-sm btn-secondary btn-holidays-schedule" onclick="openHolidaysModal()" title="Lihat Daftar Lengkap Hari Libur Nasional & Cuti Bersama (SKB 3 Menteri)">
+            <?= app_icon('calendar', 14) ?>
+            <span>Jadwal Libur Nasional</span>
+          </button>
           <button type="button" class="btn btn-sm btn-primary" onclick="openTaskModal(null, 'todo', currentCalendarMonth + '-01')">
             <?= app_icon('plus', 14) ?>
             <span>+ Task di Bulan Ini</span>
@@ -208,22 +212,25 @@ include __DIR__ . '/includes/header.php';
 
       <!-- Legend Indicator -->
       <div class="calendar-legend-bar">
-        <div class="legend-item">
-          <span class="legend-badge-color badge-holiday"></span>
-          <span>Hari Libur Nasional</span>
+        <div class="legend-items-group">
+          <div class="legend-item">
+            <span class="legend-badge-color badge-holiday"></span>
+            <span>Hari Libur Nasional</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-badge-color badge-joint-leave"></span>
+            <span>Cuti Bersama Resmi</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-badge-color badge-personal-task"></span>
+            <span>Task Agenda Pribadi</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-badge-color badge-today-mark"></span>
+            <span>Hari Ini</span>
+          </div>
         </div>
-        <div class="legend-item">
-          <span class="legend-badge-color badge-joint-leave"></span>
-          <span>Cuti Bersama Resmi</span>
-        </div>
-        <div class="legend-item">
-          <span class="legend-badge-color badge-personal-task"></span>
-          <span>Task Agenda Pribadi</span>
-        </div>
-        <div class="legend-item">
-          <span class="legend-badge-color badge-today-mark"></span>
-          <span>Hari Ini</span>
-        </div>
+        <div class="calendar-holiday-note-box" id="cal_holiday_note"></div>
       </div>
 
       <!-- Calendar Table Grid -->
@@ -336,6 +343,41 @@ include __DIR__ . '/includes/header.php';
         </button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- 6. Modal: National Holidays & Collective Leave Schedule -->
+<div class="workspace-modal-backdrop" id="holidays_modal" style="display: none;">
+  <div class="workspace-modal-dialog" style="max-width: 650px;">
+    <div class="workspace-modal-header">
+      <div class="workspace-modal-title">
+        <?= app_icon('calendar', 18, '', '#ef4444') ?>
+        <span>Jadwal Hari Libur Nasional &amp; Cuti Bersama</span>
+      </div>
+      <button type="button" class="workspace-modal-close" onclick="closeHolidaysModal()" title="Tutup">&times;</button>
+    </div>
+
+    <div class="workspace-modal-body" style="padding: 1rem 1.25rem;">
+      <div class="holidays-modal-intro">
+        <span>Berdasarkan keputusan resmi SKB 3 Menteri Republik Indonesia (offline-first). Klik baris jadwal mana pun untuk langsung membuka tanggal tersebut di kalender.</span>
+      </div>
+
+      <!-- Year Selector Tabs -->
+      <div class="holidays-year-tabs" role="tablist">
+        <button type="button" class="holiday-tab-btn" id="btn_holidays_2025" onclick="loadHolidaysForYear(2025)">2025</button>
+        <button type="button" class="holiday-tab-btn active" id="btn_holidays_2026" onclick="loadHolidaysForYear(2026)">2026</button>
+        <button type="button" class="holiday-tab-btn" id="btn_holidays_2027" onclick="loadHolidaysForYear(2027)">2027</button>
+      </div>
+
+      <!-- Holidays List Container -->
+      <div class="holidays-list-container" id="holidays_list_container">
+        <div style="text-align: center; padding: 1.5rem; color: var(--text-subtle);">Memuat jadwal libur...</div>
+      </div>
+    </div>
+
+    <div class="workspace-modal-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeHolidaysModal()">Tutup</button>
+    </div>
   </div>
 </div>
 
@@ -626,6 +668,17 @@ function loadCalendarMonth(monthStr) {
     .then(function(data) {
       if (!data || !data.success) return;
       currentCalendarData = data;
+
+      var noteEl = document.getElementById('cal_holiday_note');
+      if (noteEl) {
+        var hKeys = Object.keys(data.holidays || {});
+        if (hKeys.length > 0) {
+          noteEl.innerHTML = '<span class="cal-note-red">🔴 <strong>' + hKeys.length + ' Hari Libur / Cuti Bersama</strong> di bulan ini</span>';
+        } else {
+          noteEl.innerHTML = '<span class="cal-note-muted">ℹ️ Tidak ada hari libur nasional di bulan ini. <a href="javascript:void(0)" onclick="openHolidaysModal()" style="color:var(--primary); font-weight:700; text-decoration:underline;">Lihat Jadwal Libur &rarr;</a></span>';
+        }
+      }
+
       renderCalendarGrid(monthStr, data.holidays || {}, data.tasks || {});
     })
     .catch(function(err) {
@@ -864,6 +917,77 @@ function selectCalendarDate(dateStr) {
     tasksHtml;
 
   panel.style.display = 'flex';
+}
+
+// 2.5 HOLIDAYS MODAL CONTROLLER
+var activeHolidaysYear = 2026;
+
+function openHolidaysModal(targetYear) {
+  var y = targetYear || parseInt(currentCalendarMonth.split('-')[0], 10) || 2026;
+  if (y < 2025 || y > 2027) y = 2026;
+  document.getElementById('holidays_modal').style.display = 'flex';
+  loadHolidaysForYear(y);
+}
+
+function closeHolidaysModal() {
+  document.getElementById('holidays_modal').style.display = 'none';
+}
+
+function loadHolidaysForYear(year) {
+  activeHolidaysYear = year;
+  [2025, 2026, 2027].forEach(function(y) {
+    var btn = document.getElementById('btn_holidays_' + y);
+    if (btn) {
+      if (y === year) btn.classList.add('active');
+      else btn.classList.remove('active');
+    }
+  });
+
+  var container = document.getElementById('holidays_list_container');
+  if (!container) return;
+  container.innerHTML = '<div style="text-align: center; padding: 1.5rem; color: var(--text-subtle);">Memuat jadwal libur ' + year + '...</div>';
+
+  fetch('api/tasks.php?action=holidays&year=' + year + '&t=' + Date.now())
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+      if (!data || !data.success || !data.holidays || data.holidays.length === 0) {
+        container.innerHTML = '<div style="text-align:center; padding: 1.5rem; color: var(--text-subtle);">Belum ada jadwal libur terdaftar untuk tahun ini.</div>';
+        return;
+      }
+
+      var html = '<div class="holidays-table-wrapper"><table class="holidays-table"><tbody>';
+      data.holidays.forEach(function(h) {
+        var isLeave = (parseInt(h.is_joint_leave, 10) === 1);
+        var badgeCls = isLeave ? 'badge-leave' : 'badge-nat-holiday';
+        var badgeLabel = isLeave ? '🏖️ Cuti Bersama' : '🔴 Libur Nasional';
+        var fullDateStr = formatIndonesianFullDate(h.holiday_date);
+
+        html += 
+          '<tr class="holiday-row" onclick="jumpCalendarToDate(\'' + h.holiday_date + '\')" title="Klik untuk membuka tanggal ini di kalender">' +
+            '<td class="holiday-col-date"><strong>' + fullDateStr + '</strong></td>' +
+            '<td class="holiday-col-name">' + escapeHtml(h.holiday_name) + '</td>' +
+            '<td class="holiday-col-badge"><span class="holiday-type-pill ' + badgeCls + '">' + badgeLabel + '</span></td>' +
+          '</tr>';
+      });
+      html += '</tbody></table></div>';
+      container.innerHTML = html;
+    })
+    .catch(function(err) {
+      container.innerHTML = '<div style="color: #dc2626; padding: 1rem; text-align: center;">Gagal memuat jadwal libur.</div>';
+    });
+}
+
+function jumpCalendarToDate(dateStr) {
+  closeHolidaysModal();
+  var parts = dateStr.split('-');
+  var monthStr = parts[0] + '-' + parts[1];
+  selectedCalendarDate = dateStr;
+
+  if (currentWorkspaceView !== 'calendar') {
+    switchWorkspaceView('calendar');
+  }
+
+  loadCalendarMonth(monthStr);
 }
 
 // 3. TASK MODAL CONTROLLER

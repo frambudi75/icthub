@@ -110,6 +110,14 @@ try {
                 $month = date('Y-m');
             }
 
+            // Ensure holidays table has seed data (self-healing)
+            try {
+                $hCount = (int)$pdo->query("SELECT COUNT(*) FROM national_holidays")->fetchColumn();
+                if ($hCount === 0) {
+                    seed_default_national_holidays_if_empty($pdo);
+                }
+            } catch (Exception $e) {}
+
             // 1. Fetch holidays for this month
             if ($driver === 'sqlite') {
                 $hStmt = $pdo->prepare("
@@ -305,6 +313,45 @@ try {
             } else {
                 json_exit(['success' => false, 'message' => 'Task tidak ditemukan atau sudah dihapus.'], 404);
             }
+            break;
+
+        case 'holidays':
+            try {
+                $hCount = (int)$pdo->query("SELECT COUNT(*) FROM national_holidays")->fetchColumn();
+                if ($hCount === 0) {
+                    seed_default_national_holidays_if_empty($pdo);
+                }
+            } catch (Exception $e) {}
+
+            $year = trim($_GET['year'] ?? date('Y'));
+            if (!preg_match('/^\d{4}$/', $year)) {
+                $year = date('Y');
+            }
+
+            if ($driver === 'sqlite') {
+                $hStmt = $pdo->prepare("
+                    SELECT holiday_date, holiday_name, is_joint_leave
+                    FROM national_holidays
+                    WHERE strftime('%Y', holiday_date) = ?
+                    ORDER BY holiday_date ASC
+                ");
+            } else {
+                $hStmt = $pdo->prepare("
+                    SELECT holiday_date, holiday_name, is_joint_leave
+                    FROM national_holidays
+                    WHERE DATE_FORMAT(holiday_date, '%Y') = ?
+                    ORDER BY holiday_date ASC
+                ");
+            }
+            $hStmt->execute([$year]);
+            $holidaysList = $hStmt->fetchAll(PDO::FETCH_ASSOC);
+
+            json_exit([
+                'success' => true,
+                'year' => $year,
+                'count' => count($holidaysList),
+                'holidays' => $holidaysList
+            ]);
             break;
 
         case 'reminders':
