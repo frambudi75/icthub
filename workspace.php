@@ -118,7 +118,7 @@ include __DIR__ . '/includes/header.php';
             <?= app_icon('plus', 14) ?>
           </button>
         </div>
-        <div class="kanban-card-list" id="list_col_todo" ondragover="handleDragOver(event)" ondrop="handleDrop(event, 'todo')">
+        <div class="kanban-card-list" id="list_col_todo" ondragover="handleDragOver(event)" ondragenter="handleDragEnter(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, 'todo')">
           <!-- Cards rendered by JS -->
         </div>
       </div>
@@ -135,7 +135,7 @@ include __DIR__ . '/includes/header.php';
             <?= app_icon('plus', 14) ?>
           </button>
         </div>
-        <div class="kanban-card-list" id="list_col_in_progress" ondragover="handleDragOver(event)" ondrop="handleDrop(event, 'in_progress')">
+        <div class="kanban-card-list" id="list_col_in_progress" ondragover="handleDragOver(event)" ondragenter="handleDragEnter(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, 'in_progress')">
           <!-- Cards rendered by JS -->
         </div>
       </div>
@@ -152,7 +152,7 @@ include __DIR__ . '/includes/header.php';
             <?= app_icon('plus', 14) ?>
           </button>
         </div>
-        <div class="kanban-card-list" id="list_col_pending" ondragover="handleDragOver(event)" ondrop="handleDrop(event, 'pending')">
+        <div class="kanban-card-list" id="list_col_pending" ondragover="handleDragOver(event)" ondragenter="handleDragEnter(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, 'pending')">
           <!-- Cards rendered by JS -->
         </div>
       </div>
@@ -169,7 +169,7 @@ include __DIR__ . '/includes/header.php';
             <?= app_icon('plus', 14) ?>
           </button>
         </div>
-        <div class="kanban-card-list" id="list_col_done" ondragover="handleDragOver(event)" ondrop="handleDrop(event, 'done')">
+        <div class="kanban-card-list" id="list_col_done" ondragover="handleDragOver(event)" ondragenter="handleDragEnter(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, 'done')">
           <!-- Cards rendered by JS -->
         </div>
       </div>
@@ -428,6 +428,7 @@ function renderKanbanColumns(tasksByStatus) {
 }
 
 function renderCardHtml(task) {
+  var isDone = (task.status === 'done');
   var priorityPill = '';
   switch(task.priority) {
     case 'urgent':
@@ -476,12 +477,18 @@ function renderCardHtml(task) {
   }
 
   return (
-    '<div class="kanban-card kanban-card-' + (task.status || 'todo') + '" id="task_card_' + task.id + '" draggable="true" ondragstart="handleDragStart(event, ' + task.id + ')">' +
+    '<div class="kanban-card kanban-card-' + (task.status || 'todo') + (isDone ? ' kanban-card-done' : '') + '" id="task_card_' + task.id + '" draggable="true" ondragstart="handleDragStart(event, ' + task.id + ')">' +
       '<div class="task-card-top">' +
-        priorityPill +
+        '<div style="display:flex; align-items:center; gap:6px;">' +
+          '<label class="custom-task-checkbox" onclick="event.stopPropagation();" title="' + (isDone ? 'Tandai belum selesai' : 'Tandai selesai') + '">' +
+            '<input type="checkbox" ' + (isDone ? 'checked' : '') + ' onchange="toggleTaskDoneDirect(' + task.id + ', \'' + (task.status || 'todo') + '\', event)">' +
+            '<span class="checkbox-checkmark"></span>' +
+          '</label>' +
+          priorityPill +
+        '</div>' +
         duePill +
       '</div>' +
-      '<div class="task-card-title" onclick="editTaskFromCard(' + task.id + ')">' + escapeHtml(task.title) + '</div>' +
+      '<div class="task-card-title ' + (isDone ? 'done-line' : '') + '" onclick="editTaskFromCard(' + task.id + ')">' + escapeHtml(task.title) + '</div>' +
       notesHtml +
       '<div class="task-card-footer">' +
         '<div class="task-card-moves">' + quickMoveHtml + '</div>' +
@@ -514,15 +521,40 @@ function handleDragOver(e) {
   e.dataTransfer.dropEffect = 'move';
 }
 
+function handleDragEnter(e) {
+  e.preventDefault();
+  var col = e.currentTarget;
+  if (col) col.classList.add('is-drag-over');
+}
+
+function handleDragLeave(e) {
+  var col = e.currentTarget;
+  if (col && !col.contains(e.relatedTarget)) {
+    col.classList.remove('is-drag-over');
+  }
+}
+
 function handleDrop(e, newStatus) {
   e.preventDefault();
+  var col = e.currentTarget;
+  if (col) col.classList.remove('is-drag-over');
+
   var taskId = draggedTaskId || e.dataTransfer.getData('text/plain');
   draggedTaskId = null;
   
   var cards = document.querySelectorAll('.kanban-card.is-dragging');
   cards.forEach(function(c) { c.classList.remove('is-dragging'); });
 
+  var allCols = document.querySelectorAll('.kanban-card-list');
+  allCols.forEach(function(c) { c.classList.remove('is-drag-over'); });
+
   if (!taskId) return;
+  moveTaskDirect(taskId, newStatus);
+}
+
+function toggleTaskDoneDirect(taskId, currentStatus, e) {
+  if (e) e.stopPropagation();
+  var newStatus = (currentStatus === 'done') ? 'todo' : 'done';
   moveTaskDirect(taskId, newStatus);
 }
 
@@ -539,7 +571,11 @@ function moveTaskDirect(taskId, newStatus) {
   .then(function(res) { return res.json(); })
   .then(function(data) {
     if (data && data.success) {
-      loadKanbanTasks();
+      if (currentWorkspaceView === 'calendar') {
+        loadCalendarMonth(currentCalendarMonth);
+      } else {
+        loadKanbanTasks();
+      }
     } else {
       alert(data.message || 'Gagal memindahkan task.');
     }
@@ -601,6 +637,10 @@ function renderCalendarGrid(monthStr, holidays, tasks) {
   var grid = document.getElementById('calendar_days_grid');
   if (!grid) return;
 
+  grid.classList.remove('cal-grid-enter');
+  void grid.offsetWidth; // trigger reflow for smooth animation
+  grid.classList.add('cal-grid-enter');
+
   var parts = monthStr.split('-');
   var year = parseInt(parts[0], 10);
   var month = parseInt(parts[1], 10); // 1-based
@@ -661,11 +701,15 @@ function renderCalendarGrid(monthStr, holidays, tasks) {
 
     var taskBadgesHtml = '';
     dayTasks.forEach(function(t) {
-      var doneCls = (t.status === 'done') ? 'cal-task-done' : '';
+      var isDone = (t.status === 'done');
+      var doneCls = isDone ? 'cal-task-done' : '';
+      var prioClass = 'prio-' + (t.priority || 'medium');
       var prioIcon = (t.priority === 'urgent') ? '🔥 ' : '';
+      var checkIcon = isDone ? '✓ ' : '';
       taskBadgesHtml += 
-        '<div class="cal-task-pill ' + doneCls + ' prio-' + t.priority + '" onclick="editTaskById(' + t.id + ', event)" title="' + escapeHtml(t.title) + '">' +
-          prioIcon + escapeHtml(t.title) +
+        '<div class="cal-task-pill ' + doneCls + ' ' + prioClass + '" onclick="editTaskById(' + t.id + ', event)" title="' + (isDone ? '[Selesai] ' : '') + escapeHtml(t.title) + '">' +
+          '<span class="cal-task-pill-dot"></span>' +
+          '<span class="cal-task-pill-text">' + prioIcon + checkIcon + escapeHtml(t.title) + '</span>' +
         '</div>';
     });
 
@@ -777,6 +821,10 @@ function selectCalendarDate(dateStr) {
 
       tasksHtml += 
         '<div class="selected-day-task-card ' + (isDone ? 'is-task-done' : '') + '">' +
+          '<label class="custom-task-checkbox" onclick="event.stopPropagation();" title="' + (isDone ? 'Tandai belum selesai' : 'Tandai selesai') + '">' +
+            '<input type="checkbox" ' + (isDone ? 'checked' : '') + ' onchange="toggleTaskDoneDirect(' + t.id + ', \'' + (t.status || 'todo') + '\', event)">' +
+            '<span class="checkbox-checkmark"></span>' +
+          '</label>' +
           '<div class="selected-task-left">' +
             '<div class="selected-task-badges">' +
               '<span class="task-status-badge" style="background: ' + statusColor + '18; color: ' + statusColor + '; border: 1px solid ' + statusColor + '40;">' + statusText + '</span>' +

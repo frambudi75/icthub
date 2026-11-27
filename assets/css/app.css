@@ -6170,6 +6170,14 @@ body {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  border-radius: var(--radius-md);
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.kanban-card-list.is-drag-over {
+  background: rgba(0, 128, 128, 0.06);
+  outline: 2px dashed var(--primary);
+  outline-offset: -2px;
 }
 
 .kanban-empty-state {
@@ -6185,6 +6193,65 @@ body {
   border-radius: var(--radius-md);
   background: var(--bg-card);
   gap: 6px;
+}
+
+/* Custom Interactive Task Checkbox */
+.custom-task-checkbox {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.custom-task-checkbox input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.checkbox-checkmark {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg-card);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.custom-task-checkbox:hover .checkbox-checkmark {
+  border-color: var(--primary);
+  transform: scale(1.12);
+  box-shadow: 0 0 0 3px var(--primary-subtle);
+}
+
+.custom-task-checkbox input:checked + .checkbox-checkmark {
+  background: #10b981;
+  border-color: #10b981;
+  transform: scale(1);
+}
+
+.custom-task-checkbox input:checked + .checkbox-checkmark::after {
+  content: '';
+  width: 4px;
+  height: 8px;
+  border: solid #ffffff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translate(-1px, -1px);
+  display: block;
+  animation: checkPop 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes checkPop {
+  0% { transform: scale(0) rotate(45deg); }
+  100% { transform: scale(1) rotate(45deg) translate(-1px, -1px); }
 }
 
 /* Kanban Card */
@@ -6455,6 +6522,15 @@ body {
   gap: 6px;
 }
 
+.calendar-days-grid.cal-grid-enter {
+  animation: calGridEnter 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes calGridEnter {
+  from { opacity: 0.35; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 .calendar-day-cell {
   min-height: 110px;
   background: var(--bg-card);
@@ -6465,19 +6541,24 @@ body {
   flex-direction: column;
   gap: 4px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
   overflow: hidden;
+  position: relative;
 }
 
 .calendar-day-cell:hover {
   border-color: var(--primary);
   background: var(--bg-alt);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
 }
 
 .calendar-day-cell.is-other-month {
   opacity: 0.35;
   background: var(--bg-alt);
   cursor: default;
+  transform: none !important;
+  box-shadow: none !important;
 }
 
 .calendar-day-cell.is-today {
@@ -6509,6 +6590,7 @@ body {
   font-size: 0.82rem;
   font-weight: 800;
   color: var(--text-main);
+  transition: transform 0.15s ease;
 }
 
 .cal-day-number.today-pill {
@@ -6521,6 +6603,14 @@ body {
   align-items: center;
   justify-content: center;
   font-size: 0.72rem;
+  box-shadow: 0 2px 6px rgba(0, 128, 128, 0.35);
+  animation: pulseTodayGlow 2.5s infinite;
+}
+
+@keyframes pulseTodayGlow {
+  0% { box-shadow: 0 0 0 0 rgba(0, 128, 128, 0.4); }
+  70% { box-shadow: 0 0 0 6px rgba(0, 128, 128, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(0, 128, 128, 0); }
 }
 
 .day-num-ghost {
@@ -6529,20 +6619,34 @@ body {
 }
 
 .cal-day-add-btn {
-  background: transparent;
+  background: rgba(0, 128, 128, 0.08);
   border: none;
-  color: var(--text-subtle);
-  font-size: 0.9rem;
-  font-weight: 700;
+  color: var(--primary);
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.88rem;
+  font-weight: 800;
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.15s ease;
+  transform: scale(0.85);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   line-height: 1;
 }
 
 .calendar-day-cell:hover .cal-day-add-btn {
   opacity: 1;
-  color: var(--primary);
+  transform: scale(1);
+}
+
+.cal-day-add-btn:hover {
+  transform: scale(1.15) rotate(90deg) !important;
+  background: var(--primary);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 128, 128, 0.35);
 }
 
 .cal-day-body {
@@ -6590,30 +6694,106 @@ body {
 
 .cal-task-pill {
   font-size: 0.68rem;
-  font-weight: 600;
-  color: #ffffff;
-  background: var(--primary);
-  padding: 2px 5px;
-  border-radius: 4px;
+  font-weight: 700;
+  border-radius: 5px;
+  padding: 2.5px 6px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   cursor: pointer;
-  transition: opacity 0.15s ease;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.15s ease, filter 0.15s ease;
+  border: 1px solid transparent;
+  line-height: 1.25;
 }
 
 .cal-task-pill:hover {
-  opacity: 0.85;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  filter: brightness(1.04);
 }
 
-.cal-task-pill.cal-task-done {
-  background: #10b981;
-  opacity: 0.65;
-  text-decoration: line-through;
+.cal-task-pill:active {
+  transform: scale(0.97);
+}
+
+.cal-task-pill-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.cal-task-pill-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-task-pill.prio-medium {
+  background: rgba(0, 128, 128, 0.12);
+  color: #008080;
+  border-color: rgba(0, 128, 128, 0.28);
+}
+
+.cal-task-pill.prio-high {
+  background: #fef3c7;
+  color: #b45309;
+  border-color: #fde68a;
 }
 
 .cal-task-pill.prio-urgent {
-  background: #dc2626;
+  background: #fee2e2;
+  color: #dc2626;
+  border-color: #fca5a5;
+  font-weight: 800;
+}
+
+.cal-task-pill.prio-low {
+  background: #f1f5f9;
+  color: #475569;
+  border-color: #cbd5e1;
+}
+
+.cal-task-pill.cal-task-done {
+  background: #ecfdf5 !important;
+  color: #059669 !important;
+  border-color: #a7f3d0 !important;
+  text-decoration: line-through;
+  opacity: 0.72;
+}
+
+[data-theme="dark"] .cal-task-pill.prio-medium {
+  background: rgba(0, 128, 128, 0.25);
+  color: #5eead4;
+  border-color: rgba(0, 128, 128, 0.45);
+}
+
+[data-theme="dark"] .cal-task-pill.prio-high {
+  background: rgba(217, 119, 6, 0.25);
+  color: #fbbf24;
+  border-color: rgba(217, 119, 6, 0.45);
+}
+
+[data-theme="dark"] .cal-task-pill.prio-urgent {
+  background: rgba(220, 38, 38, 0.25);
+  color: #fca5a5;
+  border-color: rgba(220, 38, 38, 0.45);
+}
+
+[data-theme="dark"] .cal-task-pill.prio-low {
+  background: rgba(100, 116, 139, 0.25);
+  color: #cbd5e1;
+  border-color: rgba(100, 116, 139, 0.45);
+}
+
+[data-theme="dark"] .cal-task-pill.cal-task-done {
+  background: rgba(16, 185, 129, 0.2) !important;
+  color: #6ee7b7 !important;
+  border-color: rgba(16, 185, 129, 0.35) !important;
 }
 
 /* ==========================================================================
@@ -6866,16 +7046,18 @@ body {
   justify-content: space-between;
   gap: 12px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
-  transition: all 0.15s ease;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease, border-color 0.18s ease;
 }
 
 .selected-day-task-card:hover {
   border-color: var(--primary);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.07);
 }
 
 .selected-day-task-card.is-task-done {
-  opacity: 0.75;
+  opacity: 0.72;
+  background: var(--bg-alt);
 }
 
 .selected-task-left {
@@ -6928,7 +7110,9 @@ body {
 .calendar-day-cell.is-selected {
   border: 2px solid var(--primary) !important;
   background: var(--primary-subtle) !important;
-  box-shadow: 0 0 0 2px var(--primary-border);
+  box-shadow: 0 0 0 3px rgba(0, 128, 128, 0.22), 0 6px 16px rgba(0, 0, 0, 0.08) !important;
+  transform: translateY(-2px);
+  z-index: 2;
 }
 
 
