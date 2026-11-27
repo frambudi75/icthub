@@ -440,7 +440,7 @@ require_once __DIR__ . '/includes/header.php';
           </div>
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 0.75rem;">
+        <div class="inv-form-grid-2">
           <div>
             <label class="form-label fw-bold">Tipe Aktivitas Log</label>
             <select name="log_type" class="form-control">
@@ -473,7 +473,7 @@ require_once __DIR__ . '/includes/header.php';
           <textarea name="action_taken" class="form-control" rows="2" placeholder="Langkah perbaikan, penggantian, atau pengujian yang telah selesai..."></textarea>
         </div>
 
-        <div style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; margin-bottom: 0.75rem;">
+        <div class="inv-form-grid-parts">
           <div>
             <label class="form-label fw-bold">Komponen / Suku Cadang yang Diganti</label>
             <input type="text" name="parts_replaced" class="form-control" placeholder="Contoh: SFP Bidi 1.25G 20km / Adaptor 12V 2A">
@@ -520,7 +520,7 @@ require_once __DIR__ . '/includes/header.php';
       <input type="hidden" name="id" id="master_asset_id" value="0">
 
       <div class="workspace-modal-body p-3">
-        <div style="display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; margin-bottom: 0.75rem;">
+        <div class="inv-form-grid-code">
           <div>
             <label class="form-label fw-bold">Kode Aset</label>
             <div style="display: flex; gap: 4px;">
@@ -535,7 +535,7 @@ require_once __DIR__ . '/includes/header.php';
           </div>
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 0.75rem;">
+        <div class="inv-form-grid-2">
           <div>
             <label class="form-label fw-bold">Kategori Aset <span style="color: #ef4444;">*</span></label>
             <select name="category_id" id="inp_category_id" class="form-control" required>
@@ -562,7 +562,7 @@ require_once __DIR__ . '/includes/header.php';
           <input type="text" name="location_detail" id="inp_location_detail" class="form-control" placeholder="Contoh: Rack Server 01 U-14 / Ruang Baterai Lantai 1 / Tower Sektor A">
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 0.75rem;">
+        <div class="inv-form-grid-2">
           <div>
             <label class="form-label fw-bold">Brand / Pabrikan</label>
             <input type="text" name="brand" id="inp_brand" class="form-control" placeholder="Contoh: Cisco Systems / Schneider / Perkins">
@@ -574,7 +574,7 @@ require_once __DIR__ . '/includes/header.php';
           </div>
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 0.75rem;">
+        <div class="inv-form-grid-3">
           <div>
             <label class="form-label fw-bold">Nomor Seri (SN)</label>
             <input type="text" name="serial_number" id="inp_serial_number" class="form-control font-monospace" placeholder="FOC2348V0B1">
@@ -591,7 +591,7 @@ require_once __DIR__ . '/includes/header.php';
           </div>
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 0.75rem;">
+        <div class="inv-form-grid-2">
           <div>
             <label class="form-label fw-bold">Tgl Pengadaan</label>
             <input type="date" name="purchase_date" id="inp_purchase_date" class="form-control">
@@ -603,7 +603,7 @@ require_once __DIR__ . '/includes/header.php';
           </div>
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 0.75rem;">
+        <div class="inv-form-grid-2">
           <div>
             <label class="form-label fw-bold">Jadwal Servis Berikutnya</label>
             <input type="date" name="next_maintenance_date" id="inp_next_maintenance_date" class="form-control">
@@ -615,7 +615,7 @@ require_once __DIR__ . '/includes/header.php';
           </div>
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; margin-bottom: 0.75rem;">
+        <div class="inv-form-grid-code">
           <div>
             <label class="form-label fw-bold">Status Awal</label>
             <select name="status" id="inp_status" class="form-control">
@@ -686,7 +686,7 @@ require_once __DIR__ . '/includes/header.php';
           <input type="hidden" name="action" value="save_category">
           <input type="hidden" name="id" id="cat_id" value="0">
 
-          <div style="display: grid; grid-template-columns: 1fr 90px 100px; gap: 8px; margin-bottom: 8px;">
+          <div class="inv-cat-form-grid">
             <div>
               <label class="form-label" style="font-size: 0.78rem; font-weight: 700;">Nama Kategori *</label>
               <input type="text" name="name" id="cat_name" class="form-control" style="height: 36px; font-size: 0.82rem;" placeholder="Contoh: Fiber Optik / Solar Cell" required>
@@ -1462,6 +1462,43 @@ require_once __DIR__ . '/includes/header.php';
 }
 
 /* Mobile Modal & Detail Layout Polish */
+.inv-form-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 0.75rem;
+}
+.inv-form-grid-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 0.75rem;
+}
+.inv-form-grid-code {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 10px;
+  margin-bottom: 0.75rem;
+}
+.inv-form-grid-parts {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 10px;
+  margin-bottom: 0.75rem;
+}
+.inv-cat-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 90px 100px;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.workspace-modal-dialog {
+  max-height: 92vh;
+  max-height: 92dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
 .workspace-modal-dialog > form {
   display: flex;
   flex-direction: column;
@@ -1493,10 +1530,18 @@ require_once __DIR__ . '/includes/header.php';
   flex-shrink: 0;
 }
 @media (max-width: 680px) {
+  .inv-form-grid-2,
+  .inv-form-grid-3,
+  .inv-form-grid-code,
+  .inv-form-grid-parts,
+  .inv-cat-form-grid {
+    grid-template-columns: 1fr !important;
+    gap: 10px;
+  }
   .workspace-modal-dialog {
     width: calc(100vw - 18px) !important;
     max-width: calc(100vw - 18px) !important;
-    max-height: 92vh !important;
+    max-height: 92dvh !important;
     margin: 9px !important;
     border-radius: 14px !important;
   }
