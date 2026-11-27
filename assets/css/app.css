@@ -6947,6 +6947,27 @@ body {
     font-size: 0.58rem;
     padding: 1px 3px;
   }
+  .selected-day-task-card {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    padding: 0.75rem;
+  }
+  .selected-task-right {
+    margin-left: auto;
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .calendar-nav-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .calendar-nav-left {
+    justify-content: space-between;
+  }
+  .calendar-current-label {
+    text-align: center;
+  }
 }
 
 /* Selected Calendar Day Detail Panel */
