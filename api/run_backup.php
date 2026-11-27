@@ -100,6 +100,7 @@ try {
 
     // 3. Kirim Cadangan ke Saluran Discord
     elseif ($action === 'send_discord') {
+        @set_time_limit(900);
         $filename = $_POST['filename'] ?? '';
         if (empty($filename)) {
             send_backup_json_response(['success' => false, 'message' => 'Nama berkas cadangan belum ditentukan.'], 400);

@@ -16,7 +16,7 @@ require_once __DIR__ . '/discord.php';
 require_once __DIR__ . '/audit.php';
 
 const BACKUP_DIR = __DIR__ . '/../backups';
-const DISCORD_CHUNK_SIZE = 20971520; // 20 MB per chunk (aman di bawah batas 25 MB Discord)
+const DISCORD_CHUNK_SIZE = 15728640; // 15 MB per chunk (sangat aman di bawah limit 25 MB Discord & upload jauh lebih cepat/stabil)
 
 /**
  * Pastikan direktori cadangan ada dan terlindungi
@@ -613,14 +613,30 @@ function send_backup_to_discord(string $backupFileName, ?string $customWebhookUr
             'content' => "📥 **[Batch {$partNumber}/{$totalParts}]** `{$chunk['file_name']}` (" . $chunk['size_formatted'] . ")"
         ];
 
-        // Berikan batas waktu upload cURL hingga 120 detik untuk file besar
+        // Pastikan alokasi waktu PHP tidak terputus di tengah batch besar
+        @set_time_limit(240);
+
+        // Batas waktu upload cURL hingga 180 detik per batch
         $res = send_discord_payload(
             $webhookUrl,
             $partPayload,
             $chunk['file_path'],
             $chunk['file_name'],
-            120
+            180
         );
+
+        // Jika upload gagal akibat koneksi tersendat / timeout sesaat, coba ulangi 1 kali lagi (retry)
+        if (!$res['success']) {
+            sleep(2);
+            @set_time_limit(240);
+            $res = send_discord_payload(
+                $webhookUrl,
+                $partPayload,
+                $chunk['file_path'],
+                $chunk['file_name'],
+                180
+            );
+        }
 
         if ($res['success']) {
             $successCount++;

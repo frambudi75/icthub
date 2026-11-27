@@ -31,12 +31,15 @@ function send_discord_payload(string $webhookUrl, array $payload, ?string $fileP
         curl_setopt($ch, CURLOPT_URL, $webhookUrl);
         curl_setopt($ch, CURLOPT_POST, true);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 4);
-        curl_setopt($ch, CURLOPT_TIMEOUT, min(8, max(4, $timeoutSeconds)));
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
         curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 0);
 
         if ($filePath && file_exists($filePath)) {
+            // Berkas lampiran (PDF atau pecahan ZIP cadangan): izinkan batas waktu dinamis hingga 300 detik
+            $uploadTimeout = max(30, min(300, $timeoutSeconds));
+            curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 15);
+            curl_setopt($ch, CURLOPT_TIMEOUT, $uploadTimeout);
+
             // Multipart upload with attachment
             $finfo = finfo_open(FILEINFO_MIME_TYPE);
             $mimeType = finfo_file($finfo, $filePath) ?: 'application/octet-stream';
@@ -53,6 +56,11 @@ function send_discord_payload(string $webhookUrl, array $payload, ?string $fileP
                 'User-Agent: PM-NOC-System/2.0'
             ]);
         } else {
+            // Notifikasi teks biasa: timeout pendek fail-safe 4-15 detik
+            $textTimeout = min(15, max(4, $timeoutSeconds));
+            curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 5);
+            curl_setopt($ch, CURLOPT_TIMEOUT, $textTimeout);
+
             // Standard JSON payload
             $jsonData = json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
             curl_setopt($ch, CURLOPT_POSTFIELDS, $jsonData);
