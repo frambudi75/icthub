@@ -506,7 +506,7 @@ require_once __DIR__ . '/includes/header.php';
 <!-- ========================================================================= -->
 <?php if ($canManageMaster): ?>
 <div class="workspace-modal-backdrop" id="asset_master_modal" style="display: none;">
-  <div class="workspace-modal-dialog" style="max-width: 780px;">
+  <div class="workspace-modal-dialog" style="max-width: 680px;">
     <div class="workspace-modal-header">
       <div style="display: flex; align-items: center; gap: 10px;">
         <span style="font-size: 1.5rem;">📋</span>
@@ -1462,7 +1462,22 @@ require_once __DIR__ . '/includes/header.php';
 }
 
 /* Mobile Modal & Detail Layout Polish */
-#asset_detail_modal .btn-close-modal {
+.workspace-modal-dialog > form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.workspace-modal-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.workspace-modal-footer {
+  flex-shrink: 0;
+}
+.workspace-modal-dialog .btn-close-modal {
   width: 34px;
   height: 34px;
   border-radius: 8px;
