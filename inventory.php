@@ -85,9 +85,9 @@ require_once __DIR__ . '/includes/header.php';
     </div>
   </div>
 
-  <!-- 2. KPI Summary Cards Grid -->
+  <!-- 2. KPI Summary Cards Grid (Klik untuk Filter Cepat) -->
   <div class="inventory-kpi-grid">
-    <div class="inv-kpi-card">
+    <div class="inv-kpi-card" data-kpi-status="" onclick="filterByKpiStatus('')" title="Tampilkan Semua Aset">
       <div class="inv-kpi-icon" style="background: rgba(0, 128, 128, 0.12); color: var(--primary);">
         <?= app_icon('server', 20) ?>
       </div>
@@ -97,7 +97,7 @@ require_once __DIR__ . '/includes/header.php';
       </div>
     </div>
 
-    <div class="inv-kpi-card">
+    <div class="inv-kpi-card" data-kpi-status="normal" onclick="filterByKpiStatus('normal')" title="Filter Perangkat Beroperasi Normal">
       <div class="inv-kpi-icon" style="background: rgba(16, 185, 129, 0.12); color: #10b981;">
         <?= app_icon('check-circle', 20) ?>
       </div>
@@ -107,7 +107,7 @@ require_once __DIR__ . '/includes/header.php';
       </div>
     </div>
 
-    <div class="inv-kpi-card">
+    <div class="inv-kpi-card" data-kpi-status="maintenance" onclick="filterByKpiStatus('maintenance')" title="Filter Perangkat Sedang Servis / Dirawat">
       <div class="inv-kpi-icon" style="background: rgba(245, 158, 11, 0.12); color: #f59e0b;">
         <?= app_icon('refresh', 20) ?>
       </div>
@@ -117,7 +117,7 @@ require_once __DIR__ . '/includes/header.php';
       </div>
     </div>
 
-    <div class="inv-kpi-card">
+    <div class="inv-kpi-card" data-kpi-status="damaged" onclick="filterByKpiStatus('damaged')" title="Filter Perangkat Rusak / Gangguan">
       <div class="inv-kpi-icon" style="background: rgba(239, 68, 68, 0.12); color: #ef4444;">
         <?= app_icon('alert-triangle', 20) ?>
       </div>
@@ -127,6 +127,9 @@ require_once __DIR__ . '/includes/header.php';
       </div>
     </div>
   </div>
+
+  <!-- Toast Notification Container -->
+  <div id="inv_toast_container" class="inv-toast-container" aria-live="polite"></div>
 
   <!-- 3. Filter & Controls Card -->
   <div class="inventory-controls-card">
@@ -1250,6 +1253,68 @@ require_once __DIR__ . '/includes/header.php';
 .status-badge-standby { background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; }
 .status-badge-decommissioned { background: #f3f4f6; color: #4b5563; border: 1px solid #d1d5db; }
 
+/* Dark Mode Contrast Adjustments */
+[data-theme="dark"] .status-badge-normal { background: rgba(34, 197, 94, 0.16); color: #4ade80; border-color: rgba(34, 197, 94, 0.35); }
+[data-theme="dark"] .status-badge-maintenance { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border-color: rgba(245, 158, 11, 0.35); }
+[data-theme="dark"] .status-badge-damaged { background: rgba(239, 68, 68, 0.18); color: #f87171; border-color: rgba(239, 68, 68, 0.4); }
+[data-theme="dark"] .status-badge-standby { background: rgba(56, 189, 248, 0.16); color: #38bdf8; border-color: rgba(56, 189, 248, 0.35); }
+[data-theme="dark"] .status-badge-decommissioned { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border-color: rgba(148, 163, 184, 0.35); }
+[data-theme="dark"] .inv-warranty-badge.warranty-expired { background: rgba(239, 68, 68, 0.18); color: #f87171; border-color: rgba(239, 68, 68, 0.4); }
+[data-theme="dark"] .inv-warranty-badge.warranty-soon { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border-color: rgba(245, 158, 11, 0.35); }
+[data-theme="dark"] .inv-btn-act.btn-status { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border-color: rgba(245, 158, 11, 0.35); }
+[data-theme="dark"] .inv-btn-act.btn-status:hover { background: rgba(245, 158, 11, 0.28); }
+
+/* Interactive KPI Card Active State */
+.inv-kpi-card {
+  cursor: pointer;
+}
+.inv-kpi-card.kpi-active {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-subtle);
+}
+
+/* Floating Toast Notifications */
+.inv-toast-container {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 360px;
+  pointer-events: none;
+}
+@media (max-width: 640px) {
+  .inv-toast-container {
+    bottom: auto;
+    top: 14px;
+    right: 12px;
+    left: 12px;
+    max-width: none;
+  }
+}
+.inv-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0.8rem 1rem;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #ffffff;
+  background: #0f766e;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+  animation: invToastIn 0.22s ease;
+}
+.inv-toast.toast-error { background: #dc2626; }
+.inv-toast.toast-warning { background: #d97706; }
+@keyframes invToastIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 /* Table Action Buttons Group */
 .inv-table-actions {
   display: inline-flex;
@@ -1854,10 +1919,73 @@ document.addEventListener('DOMContentLoaded', function() {
   if (qrCodeParam && qrCodeParam.trim() !== '') {
     handleScannedQrResult(qrCodeParam.trim());
   }
+
+  // Close any open modal on Escape key
+  document.addEventListener('keydown', function(ev) {
+    if (ev.key === 'Escape') {
+      closeAllInventoryModals();
+    }
+  });
+
+  // Close modal when clicking directly on backdrop
+  document.querySelectorAll('.workspace-modal-backdrop').forEach(function(backdrop) {
+    backdrop.addEventListener('click', function(ev) {
+      if (ev.target === backdrop) {
+        if (backdrop.id === 'qr_scanner_modal') {
+          closeQrScannerModal();
+        } else {
+          backdrop.style.display = 'none';
+          if (backdrop.id === 'asset_detail_modal') activeDetailAsset = null;
+        }
+      }
+    });
+  });
 });
+
+function closeAllInventoryModals() {
+  closeAssetDetailModal();
+  closeUpdateStatusModal();
+  if (typeof closeAssetMasterModal === 'function') closeAssetMasterModal();
+  if (typeof closeCategoriesModal === 'function') closeCategoriesModal();
+  closeQrScannerModal();
+  closeSiteHealthModal();
+}
+
+function showInvToast(message, type) {
+  const container = document.getElementById('inv_toast_container');
+  if (!container) return;
+  const toast = document.createElement('div');
+  const t = type || 'success';
+  const icon = t === 'error' ? '❌' : (t === 'warning' ? '⚠️' : '✅');
+  toast.className = 'inv-toast' + (t === 'error' ? ' toast-error' : (t === 'warning' ? ' toast-warning' : ''));
+  toast.innerHTML = `<span>${icon}</span><span>${escapeHtml(message)}</span>`;
+  container.appendChild(toast);
+  setTimeout(function() {
+    toast.style.opacity = '0';
+    toast.style.transition = 'opacity 0.25s ease';
+    setTimeout(function() { toast.remove(); }, 260);
+  }, 3200);
+}
+
+function filterByKpiStatus(statusVal) {
+  const sel = document.getElementById('filter_status');
+  if (sel) {
+    sel.value = statusVal;
+    loadAssets();
+  }
+}
+
+function syncKpiActiveCards() {
+  const curStatus = document.getElementById('filter_status')?.value || '';
+  document.querySelectorAll('.inv-kpi-card[data-kpi-status]').forEach(function(card) {
+    const kpiSt = card.getAttribute('data-kpi-status');
+    card.classList.toggle('kpi-active', kpiSt === curStatus);
+  });
+}
 
 // 1. FETCH & RENDER ASSETS
 function loadAssets() {
+  syncKpiActiveCards();
   const search = document.getElementById('inventory_search').value.trim();
   const siteId = document.getElementById('filter_site').value;
   const status = document.getElementById('filter_status').value;
@@ -1881,7 +2009,7 @@ function loadAssets() {
     .then(res => {
       spinner.style.display = 'none';
       if (!res.success) {
-        alert(res.message || 'Gagal memuat data aset.');
+        showInvToast(res.message || 'Gagal memuat data aset.', 'error');
         return;
       }
 
@@ -2149,7 +2277,7 @@ function openAssetDetailModal(assetId) {
     .then(r => r.json())
     .then(res => {
       if (!res.success) {
-        alert(res.message || 'Gagal mengambil detail aset.');
+        showInvToast(res.message || 'Gagal mengambil detail aset.', 'error');
         return;
       }
 
@@ -2342,18 +2470,18 @@ function submitUpdateStatus(e) {
     btn.textContent = 'Simpan & Perbarui Status';
 
     if (res.success) {
-      alert(res.message);
+      showInvToast(res.message, 'success');
       closeUpdateStatusModal();
       loadAssets();
     } else {
-      alert(res.message || 'Gagal memperbarui status.');
+      showInvToast(res.message || 'Gagal memperbarui status.', 'error');
     }
   })
   .catch(err => {
     btn.disabled = false;
     btn.textContent = 'Simpan & Perbarui Status';
     console.error(err);
-    alert('Terjadi kesalahan jaringan.');
+    showInvToast('Terjadi kesalahan jaringan.', 'error');
   });
 }
 
@@ -2434,18 +2562,18 @@ function submitAssetMaster(e) {
     btn.textContent = 'Simpan Master Aset';
 
     if (res.success) {
-      alert(res.message);
+      showInvToast(res.message, 'success');
       closeAssetMasterModal();
       loadAssets();
     } else {
-      alert(res.message || 'Gagal menyimpan data aset.');
+      showInvToast(res.message || 'Gagal menyimpan data aset.', 'error');
     }
   })
   .catch(err => {
     btn.disabled = false;
     btn.textContent = 'Simpan Master Aset';
     console.error(err);
-    alert('Terjadi kesalahan jaringan.');
+    showInvToast('Terjadi kesalahan jaringan.', 'error');
   });
 }
 
@@ -2575,11 +2703,11 @@ function deleteCategory(catId) {
   .then(r => r.json())
   .then(res => {
     if (res.success) {
-      alert(res.message);
+      showInvToast(res.message, 'success');
       loadCategoriesTable();
       setTimeout(() => location.reload(), 600);
     } else {
-      alert(res.message);
+      showInvToast(res.message, 'error');
     }
   });
 }
@@ -2662,11 +2790,11 @@ function handleScannedQrResult(rawVal) {
       if (res.success && res.asset) {
         openAssetDetailModal(res.asset.id);
       } else {
-        alert('Perangkat aset dengan kode "' + codeVal + '" tidak ditemukan.');
+        showInvToast('Perangkat aset dengan kode "' + codeVal + '" tidak ditemukan.', 'warning');
       }
     })
     .catch(err => {
-      alert('Gagal mencari aset: ' + codeVal);
+      showInvToast('Gagal mencari aset: ' + codeVal, 'error');
     });
 }
 
@@ -2674,7 +2802,7 @@ function lookupManualAssetCode() {
   const inp = document.getElementById('manual_qr_input');
   const code = inp.value.trim();
   if (!code) {
-    alert('Masukkan kode aset terlebih dahulu.');
+    showInvToast('Masukkan kode aset terlebih dahulu.', 'warning');
     return;
   }
   handleScannedQrResult(code);
