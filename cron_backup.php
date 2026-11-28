@@ -40,6 +40,9 @@ try {
     $res = create_system_backup($type);
     echo "- Berkas cadangan berhasil dibuat: {$res['filename']} ({$res['size_formatted']})\n";
     echo "- Hash SHA-256: {$res['sha256']}\n";
+    if (!empty($res['pruned_count'])) {
+        echo "- Rotasi otomatis: {$res['pruned_count']} berkas cadangan lama (>30 hari) telah dibersihkan.\n";
+    }
 
     // 2. Kirim ke Saluran Discord jika diaktifkan
     if ($sendDiscord) {

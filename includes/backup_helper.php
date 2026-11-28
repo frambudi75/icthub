@@ -454,6 +454,9 @@ function create_system_backup(string $type = 'full'): array {
 
     log_audit_event('SYSTEM', 'BACKUP_CREATE', "Membuat cadangan sistem tipe [{$type}]: {$finalFilename} (" . format_backup_bytes($size) . ")", 'system', null);
 
+    // Rotasi otomatis: hapus cadangan lebih lama dari 30 hari (selalu sisakan minimal 5 terbaru)
+    $pruneRes = prune_old_backups(30, 5);
+
     return [
         'success' => true,
         'filename' => $finalFilename,
@@ -462,6 +465,7 @@ function create_system_backup(string $type = 'full'): array {
         'size' => $size,
         'size_formatted' => format_backup_bytes($size),
         'sha256' => $sha256,
+        'pruned_count' => $pruneRes['deleted_count'],
         'created_at' => date('Y-m-d H:i:s')
     ];
 }
@@ -759,6 +763,35 @@ function delete_backup_file(string $fileName): bool {
         }
     }
     return false;
+}
+
+/**
+ * Rotasi otomatis: hapus berkas cadangan yang lebih tua dari $retentionDays hari,
+ * sambil selalu mempertahankan minimal $keepMinimum berkas terbaru.
+ */
+function prune_old_backups(int $retentionDays = 30, int $keepMinimum = 5): array {
+    $history = get_backup_history();
+    $cutoff = time() - ($retentionDays * 86400);
+    $deletedCount = 0;
+    $freedBytes = 0;
+
+    foreach ($history as $idx => $item) {
+        if ($idx < $keepMinimum) {
+            continue;
+        }
+        if (($item['timestamp'] ?? time()) < $cutoff) {
+            $sz = (int)($item['size'] ?? 0);
+            if (delete_backup_file($item['filename'])) {
+                $deletedCount++;
+                $freedBytes += $sz;
+            }
+        }
+    }
+
+    return [
+        'deleted_count' => $deletedCount,
+        'freed_bytes' => $freedBytes
+    ];
 }
 
 /**
