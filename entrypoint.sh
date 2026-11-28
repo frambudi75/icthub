@@ -2,7 +2,7 @@
 set -e
 
 # Ensure database, uploads, and backups directory structures exist
-mkdir -p /var/www/html/database /var/www/html/uploads/reports /var/www/html/uploads/daily /var/www/html/uploads/operators /var/www/html/uploads/branding /var/www/html/uploads/documents /var/www/html/uploads/signatures /var/www/html/uploads/temp /var/www/html/backups
+mkdir -p /var/www/html/database /var/www/html/uploads/reports /var/www/html/uploads/daily /var/www/html/uploads/operators /var/www/html/uploads/branding /var/www/html/uploads/documents /var/www/html/uploads/signatures /var/www/html/uploads/avatars /var/www/html/uploads/assets /var/www/html/uploads/temp /var/www/html/backups
 
 # Fix permissions for database, uploads, and backups on mounted volumes
 chown -R www-data:www-data /var/www/html/database /var/www/html/uploads /var/www/html/backups 2>/dev/null || true
@@ -18,10 +18,18 @@ sed -i '/<Directory \/var\/www\/>/,/<\/Directory>/ s/AllowOverride None/AllowOve
 a2enmod rewrite headers 2>/dev/null || true
 
 # Export container environment variables for background cron tasks
-printenv | grep -E '^(DB_|REDIS_|APP_|PATH=)' > /etc/environment 2>/dev/null || true
+printenv | grep -E '^(DB_|REDIS_|APP_|TZ=|PATH=)' > /etc/environment 2>/dev/null || true
 
-# Start background cron service if installed
+# Configure automatic daily backup (02:00 WIB) & optimize (03:00 WIB) cron jobs
 if command -v cron >/dev/null 2>&1; then
+    cat << 'EOF' > /etc/cron.d/icthub-cron
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
+TZ=Asia/Jakarta
+0 2 * * * root /usr/local/bin/php /var/www/html/cron_backup.php --type=full --discord=1 >> /var/log/icthub-cron.log 2>&1
+0 3 * * * root /usr/local/bin/php /var/www/html/cron_optimize.php >> /var/log/icthub-cron.log 2>&1
+EOF
+    chmod 0644 /etc/cron.d/icthub-cron 2>/dev/null || true
     service cron start 2>/dev/null || /etc/init.d/cron start 2>/dev/null || true
 fi
 

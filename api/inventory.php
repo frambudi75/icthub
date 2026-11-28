@@ -30,6 +30,7 @@ try {
     require_once __DIR__ . '/../config/database.php';
     require_once __DIR__ . '/../includes/audit.php';
     require_once __DIR__ . '/../includes/discord.php';
+    require_once __DIR__ . '/../includes/image_compressor.php';
 
     if (!is_logged_in()) {
         send_inventory_json_response(['success' => false, 'message' => 'Sesi login tidak valid. Silakan masuk terlebih dahulu.'], 401);
@@ -363,7 +364,11 @@ try {
             $fileName = 'asset_' . preg_replace('/[^a-zA-Z0-9_\-]/', '_', $assetCode) . '_' . date('Ymd_His') . '.' . $ext;
             $targetPath = $uploadDir . '/' . $fileName;
 
-            if (move_uploaded_file($file['tmp_name'], $targetPath)) {
+            $savedAssetImg = compress_and_save_image($file['tmp_name'], $targetPath, 1280, 82);
+            if (!$savedAssetImg) {
+                $savedAssetImg = move_uploaded_file($file['tmp_name'], $targetPath);
+            }
+            if ($savedAssetImg) {
                 $photoPath = 'uploads/assets/' . $fileName;
             }
         }
@@ -561,7 +566,11 @@ try {
             $fileName = 'evidence_' . $assetId . '_' . date('Ymd_His') . '.' . $ext;
             $targetPath = $uploadDir . '/' . $fileName;
 
-            if (move_uploaded_file($file['tmp_name'], $targetPath)) {
+            $savedEvImg = compress_and_save_image($file['tmp_name'], $targetPath, 1280, 82);
+            if (!$savedEvImg) {
+                $savedEvImg = move_uploaded_file($file['tmp_name'], $targetPath);
+            }
+            if ($savedEvImg) {
                 $photoEvidence = 'uploads/assets/logs/' . $fileName;
             }
         }

@@ -51,7 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $authResult = authenticate_user($username, $password);
         if ($authResult['success']) {
-            $redirectUrl = $_GET['redirect'] ?? '';
+            $redirectUrl = $_POST['redirect'] ?? $_GET['redirect'] ?? '';
             $baseUrl = get_app_base_url();
             
             // Validate redirect URL to prevent open redirect
@@ -1058,6 +1058,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <?php endif; ?>
 
       <form method="POST" action="" id="login_form">
+        <input type="hidden" name="redirect" value="<?= htmlspecialchars($_POST['redirect'] ?? $_GET['redirect'] ?? '') ?>">
         <div class="form-group" style="margin-bottom: 1.25rem;">
           <label class="form-label" for="username" style="font-weight: 600; font-size: 0.875rem;">Username</label>
           <div class="input-icon-group">

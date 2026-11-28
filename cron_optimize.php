@@ -62,7 +62,10 @@ try {
             'user_documents',
             'user_document_shares',
             'user_document_external_shares',
-            'audit_logs'
+            'audit_logs',
+            'asset_categories',
+            'assets',
+            'asset_logs'
         ];
         $optimizedCount = 0;
         foreach ($tables as $t) {
@@ -134,6 +137,8 @@ try {
     if ($uploadsBase && is_dir($uploadsBase)) {
         $scanPhotos($uploadsBase . '/reports');
         $scanPhotos($uploadsBase . '/daily');
+        $scanPhotos($uploadsBase . '/assets');
+        $scanPhotos($uploadsBase . '/avatars');
     }
     if ($optimizedPhotos > 0) {
         $freedBytes += $photoFreed;
@@ -157,6 +162,21 @@ try {
         }
         $stmtExp->execute();
         $expiredLinks = $stmtExp->rowCount();
+    } catch (Exception $e) {}
+
+    // 4B. Prune Old Audit Logs (> 180 days) to keep query fast
+    $prunedAuditLogs = 0;
+    try {
+        if ($driver === 'sqlite') {
+            $stmtAuditPrune = $pdo->prepare("DELETE FROM audit_logs WHERE created_at < datetime('now', 'localtime', '-180 days')");
+        } else {
+            $stmtAuditPrune = $pdo->prepare("DELETE FROM audit_logs WHERE created_at < DATE_SUB(NOW(), INTERVAL 180 DAY)");
+        }
+        $stmtAuditPrune->execute();
+        $prunedAuditLogs = $stmtAuditPrune->rowCount();
+        if ($prunedAuditLogs > 0) {
+            echo "- Pembersihan audit log lama (>180 hari): {$prunedAuditLogs} baris dihapus.\n";
+        }
     } catch (Exception $e) {}
     echo "- Pengarsipan link expired selesai ({$expiredLinks} links dinonaktifkan).\n";
 

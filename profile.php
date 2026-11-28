@@ -6,6 +6,7 @@
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/signature_helper.php';
+require_once __DIR__ . '/includes/image_compressor.php';
 require_login();
 
 $page_title = 'Profil Saya';
@@ -177,7 +178,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 $targetPath = $avatarDir . '/' . $fileName;
                 $relPath = 'uploads/avatars/' . $fileName;
 
-                if (move_uploaded_file($file['tmp_name'], $targetPath)) {
+                $savedAvatar = compress_and_save_image($file['tmp_name'], $targetPath, 512, 85);
+                if (!$savedAvatar) {
+                    $savedAvatar = move_uploaded_file($file['tmp_name'], $targetPath);
+                }
+
+                if ($savedAvatar) {
                     // Hapus foto lama jika ada
                     $oldPath = $userData['avatar_path'] ?? '';
                     if (!empty($oldPath) && strpos($oldPath, 'uploads/avatars/') === 0 && file_exists(__DIR__ . '/' . $oldPath)) {
