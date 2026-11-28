@@ -1311,8 +1311,69 @@ require_once __DIR__ . '/includes/header.php';
 .inv-toast.toast-error { background: #dc2626; }
 .inv-toast.toast-warning { background: #d97706; }
 @keyframes invToastIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Tactile Micro-Interactions & Smooth Entrance Animations */
+@keyframes invFadeSlideUp {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+.inv-kpi-card,
+.inv-grid-card,
+.inv-timeline-card {
+  animation: invFadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.inv-data-table tbody tr {
+  transition: background-color 0.15s ease, transform 0.15s ease;
+  animation: invFadeSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.btn-inventory-header,
+.inv-kpi-card,
+.inv-chip-item,
+.inv-toggle-btn,
+.inv-btn-act,
+.inv-modal-tab-btn {
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
+}
+
+.btn-inventory-header:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+}
+
+.btn-inventory-header:active,
+.inv-kpi-card:active,
+.inv-chip-item:active,
+.inv-toggle-btn:active,
+.inv-btn-act:active {
+  transform: scale(0.97);
+}
+
+.inv-btn-act:hover {
+  transform: translateY(-1px);
+}
+
+#detail_tab_spec,
+#detail_tab_history {
+  animation: invFadeSlideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inv-kpi-card,
+  .inv-grid-card,
+  .inv-timeline-card,
+  .inv-data-table tbody tr,
+  .inv-toast,
+  #detail_tab_spec,
+  #detail_tab_history {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 /* Table Action Buttons Group */
