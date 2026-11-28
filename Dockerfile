@@ -1,6 +1,10 @@
 FROM php:8.5-apache
 
 ENV DEBIAN_FRONTEND=noninteractive
+ENV TZ=Asia/Jakarta
+
+# Configure container OS timezone to WIB (Asia/Jakarta)
+RUN ln -snf /usr/share/zoneinfo/Asia/Jakarta /etc/localtime && echo "Asia/Jakarta" > /etc/timezone
 
 # Install system dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -44,6 +48,7 @@ RUN { \
     echo 'max_execution_time = 300'; \
     echo 'max_input_time = 300'; \
     echo 'max_input_vars = 5000'; \
+    echo 'date.timezone = Asia/Jakarta'; \
     } > /usr/local/etc/php/conf.d/apsd-limits.ini
 
 # Set working directory

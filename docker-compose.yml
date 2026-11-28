@@ -7,6 +7,7 @@ services:
     ports:
       - "2022:80"
     environment:
+      - TZ=Asia/Jakarta
       - DB_CONNECTION=mysql
       - DB_HOST=db
       - DB_PORT=3306
@@ -32,6 +33,7 @@ services:
     container_name: apsd_pm_db
     restart: always
     environment:
+      - TZ=Asia/Jakarta
       - MYSQL_ROOT_PASSWORD=apsd_root_2026
       - MYSQL_DATABASE=apsd_pm
       - MYSQL_USER=apsd_user

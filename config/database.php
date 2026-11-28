@@ -109,6 +109,11 @@ function connect_mysql(): PDO {
         }
     }
 
+    // Enforce WIB (+07:00) on MySQL/MariaDB session so NOW() and CURRENT_TIMESTAMP match Asia/Jakarta
+    try {
+        $pdo->exec("SET time_zone = '+07:00'");
+    } catch (\Throwable $eTz) {}
+
     auto_repair_database($pdo, false);
     return $pdo;
 }
