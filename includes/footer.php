@@ -331,8 +331,9 @@ $curPage = basename($_SERVER['PHP_SELF'] ?? 'index.php');
   // Register Service Worker for PWA
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js?v=17')
+      navigator.serviceWorker.register('sw.js?v=<?= file_exists(__DIR__ . "/../sw.js") ? filemtime(__DIR__ . "/../sw.js") : "18" ?>')
         .then(function (reg) {
+          reg.update();
           console.log('PWA ServiceWorker registered with scope:', reg.scope);
         })
         .catch(function (err) {

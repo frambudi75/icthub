@@ -3,9 +3,10 @@
  * IASS SBU ICT KNO
  */
 
-const CACHE_NAME = 'iass-pm-v3.0.0';
+const CACHE_NAME = 'icthub-pm-v3.2.0';
 const STATIC_ASSETS = [
   './',
+  'offline.html',
   'manifest.json',
   'assets/css/app.css',
   'assets/css/print.css',
@@ -95,9 +96,9 @@ self.addEventListener('fetch', event => {
           if (cachedResponse) {
             return cachedResponse;
           }
-          // If HTML navigation fails offline, show cached dashboard
+          // If HTML navigation fails offline, show cached page or offline.html fallback
           if (event.request.headers.get('accept') && event.request.headers.get('accept').includes('text/html')) {
-            return caches.match('./');
+            return caches.match('./').then(dash => dash || caches.match('offline.html'));
           }
         });
       })
