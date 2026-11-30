@@ -2322,8 +2322,11 @@ function renderGridView(assets) {
             🛠️ Status
           </button>
           ${canManageMaster ? `
-            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="openAssetModal(${a.id})" title="Edit Master Aset">
+            <button type="button" class="inv-btn-act btn-edit" onclick="openAssetModal(${a.id})" title="Edit Master Aset">
               ✏️
+            </button>
+            <button type="button" class="inv-btn-act btn-del" onclick="deleteAsset(${a.id}, '${escapeHtml(a.name)}')" title="Hapus Aset">
+              🗑️
             </button>
           ` : ''}
         </div>
