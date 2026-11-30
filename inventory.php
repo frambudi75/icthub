@@ -807,7 +807,7 @@ require_once __DIR__ . '/includes/header.php';
 }
 @media (max-width: 768px) {
   .inv-page-container {
-    padding: 1rem 1rem 2rem 1rem;
+    padding: 1rem 1rem 5.5rem 1rem;
   }
 }
 
@@ -1288,7 +1288,7 @@ require_once __DIR__ . '/includes/header.php';
 @media (max-width: 640px) {
   .inv-toast-container {
     bottom: auto;
-    top: 14px;
+    top: 68px;
     right: 12px;
     left: 12px;
     max-width: none;
@@ -1471,6 +1471,8 @@ require_once __DIR__ . '/includes/header.php';
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
   box-shadow: 0 1px 3px rgba(0,0,0,0.03);
   transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }

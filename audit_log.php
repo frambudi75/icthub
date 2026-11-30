@@ -206,6 +206,62 @@ include __DIR__ . '/includes/header.php';
   border: 1px solid var(--border);
   display: inline-block;
 }
+
+/* Mobile Card Layout for Audit Log */
+.audit-mobile-cards {
+  display: none;
+  padding: 0.75rem;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.audit-mobile-card {
+  background: var(--bg-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 0.95rem;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.audit-mobile-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.audit-mobile-card-user {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.audit-mobile-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  font-size: 0.72rem;
+  color: var(--text-subtle);
+}
+
+@media (max-width: 768px) {
+  .audit-table-desktop {
+    display: none !important;
+  }
+  .audit-mobile-cards {
+    display: flex;
+  }
+  .audit-stat-card {
+    padding: 0.85rem 1rem !important;
+  }
+}
 </style>
 
 <div class="container py-4">
@@ -425,8 +481,8 @@ include __DIR__ . '/includes/header.php';
       </div>
     </div>
 
-    <!-- Table Responsive -->
-    <div class="table-responsive" style="margin: 0;">
+    <!-- Table Responsive (Desktop) -->
+    <div class="table-responsive audit-table-desktop" style="margin: 0;">
       <table class="table table-hover align-middle audit-table" style="margin: 0; font-size: 0.84rem;">
         <thead style="background: var(--bg-alt); border-bottom: 1px solid var(--border);">
           <tr>
@@ -539,6 +595,54 @@ include __DIR__ . '/includes/header.php';
           <?php endif; ?>
         </tbody>
       </table>
+    </div>
+
+    <!-- Mobile Card View (<= 768px) -->
+    <div class="audit-mobile-cards">
+      <?php if (empty($logs)): ?>
+        <div style="text-align: center; padding: 2.5rem 1rem;">
+          <div style="color: var(--text-subtle); margin-bottom: 0.5rem;"><?= app_icon('shield', 36) ?></div>
+          <div style="font-weight: 800; color: var(--text-main); margin-bottom: 4px;">Tidak ada rekam jejak</div>
+          <div style="font-size: 0.8rem; color: var(--text-subtle); margin-bottom: 0.75rem;">Coba sesuaikan kata kunci atau rentang tanggal.</div>
+          <a href="audit_log" class="btn btn-secondary btn-sm">Reset Filter</a>
+        </div>
+      <?php else: ?>
+        <?php foreach ($logs as $log): ?>
+          <?php $logTs = strtotime($log['created_at']); ?>
+          <div class="audit-mobile-card">
+            <div class="audit-mobile-card-head">
+              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                <span class="audit-id-badge">#<?= $log['id'] ?></span>
+                <span style="font-size: 0.78rem; font-weight: 700; color: var(--text-main);"><?= date('d/m/Y H:i:s', $logTs) ?></span>
+              </div>
+              <span class="badge" style="background: var(--primary-subtle); color: var(--primary); font-size: 0.68rem; font-weight: 700; padding: 2px 7px;">
+                <?= format_time_ago_id($logTs) ?>
+              </span>
+            </div>
+
+            <div class="audit-mobile-card-user">
+              <div style="display: flex; align-items: center; gap: 6px; min-width: 0;">
+                <strong style="font-size: 0.82rem; color: var(--text-main);"><?= htmlspecialchars($log['username'] ?? 'Sistem/Tamu') ?></strong>
+                <span class="badge" style="font-size: 0.64rem; padding: 1px 6px; font-weight: 700; border-radius: 4px; background: <?= $log['user_role'] === 'superadmin' ? 'rgba(220, 38, 38, 0.12)' : ($log['user_role'] === 'admin' ? 'rgba(14, 165, 233, 0.12)' : 'var(--bg-card)') ?>; color: <?= $log['user_role'] === 'superadmin' ? '#dc2626' : ($log['user_role'] === 'admin' ? '#0284c7' : 'var(--text-subtle)') ?>;">
+                  <?= htmlspecialchars(strtoupper($log['user_role'] ?? 'guest')) ?>
+                </span>
+              </div>
+              <div><?= format_audit_badge($log['action_type'], $log['action_name']) ?></div>
+            </div>
+
+            <div style="font-size: 0.82rem; color: var(--text-main); line-height: 1.45; word-break: break-word;">
+              <?= htmlspecialchars($log['description'] ?? '-') ?>
+            </div>
+
+            <div class="audit-mobile-card-meta">
+              <span class="audit-ip-badge"><?= htmlspecialchars($log['ip_address'] ?? '127.0.0.1') ?></span>
+              <?php if (!empty($log['target_type']) && !empty($log['target_id'])): ?>
+                <span style="font-family: monospace;">Target: <?= htmlspecialchars($log['target_type']) ?> #<?= htmlspecialchars($log['target_id']) ?></span>
+              <?php endif; ?>
+            </div>
+          </div>
+        <?php endforeach; ?>
+      <?php endif; ?>
     </div>
 
     <!-- Pagination Footer -->
