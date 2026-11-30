@@ -42,6 +42,7 @@ function format_bytes_opt(int $bytes): string {
 
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/audit.php';
+require_once __DIR__ . '/../includes/optimize_helper.php';
 require_once __DIR__ . '/../config/database.php';
 
 // Strict RBAC: Hanya Superadmin yang boleh menjalankan optimasi sistem
@@ -118,7 +119,10 @@ try {
             'user_documents',
             'user_document_shares',
             'user_document_external_shares',
-            'audit_logs'
+            'audit_logs',
+            'asset_categories',
+            'assets',
+            'asset_logs'
         ];
 
         $dbSizeBefore = 0;
@@ -257,16 +261,29 @@ try {
     if ($uploadsBase && is_dir($uploadsBase)) {
         $scanAndOptimizeImages($uploadsBase . '/reports');
         $scanAndOptimizeImages($uploadsBase . '/daily');
+        $scanAndOptimizeImages($uploadsBase . '/assets');
+        $scanAndOptimizeImages($uploadsBase . '/avatars');
     }
 
     $totalFreedBytes += $photoFreedBytes;
 
     $steps[] = [
-        'name' => 'Optimasi & Kompresi Foto Fisik (uploads/reports/ & daily/)',
+        'name' => 'Optimasi & Kompresi Foto Fisik (Laporan, Daily, Aset & Avatar)',
         'status' => 'success',
         'detail' => ($optimizedPhotosCount > 0)
             ? "Berhasil mengompresi {$optimizedPhotosCount} foto berukuran besar (" . format_bytes_opt($photoFreedBytes) . " kapasitas dibebaskan)."
             : "Seluruh foto fisik telah berada pada rasio kompresi optimal (&le; 700 KB per foto)."
+    ];
+
+    // 3B. ORPHAN UPLOAD CLEANUP
+    $orphanRes = $uploadsBase ? cleanup_orphan_uploads($pdo, $uploadsBase) : ['deleted_count' => 0, 'freed_bytes' => 0];
+    $totalFreedBytes += (int)$orphanRes['freed_bytes'];
+    $steps[] = [
+        'name' => 'Pembersihan Berkas Foto Yatim (Orphan > 24 Jam)',
+        'status' => 'success',
+        'detail' => ($orphanRes['deleted_count'] > 0)
+            ? "Berhasil membersihkan {$orphanRes['deleted_count']} berkas yatim (" . format_bytes_opt((int)$orphanRes['freed_bytes']) . " dibebaskan)."
+            : "Tidak ditemukan berkas foto yatim di folder unggahan."
     ];
 
     // 4. EXPIRED EXTERNAL SHARES MAINTENANCE
@@ -294,6 +311,26 @@ try {
         'name' => 'Pengarsipan Tautan Berbagi Eksternal Kadaluwarsa',
         'status' => 'success',
         'detail' => "{$expiredSharesCount} tautan eksternal yang melewati batas waktu berhasil dinonaktifkan otomatis."
+    ];
+
+    // 4B. PRUNE OLD AUDIT LOGS (> 180 DAYS)
+    $prunedAuditCount = 0;
+    try {
+        if ($dbDriver === 'sqlite') {
+            $stmtAuditPrune = $pdo->prepare("DELETE FROM audit_logs WHERE created_at < datetime('now', 'localtime', '-180 days')");
+        } else {
+            $stmtAuditPrune = $pdo->prepare("DELETE FROM audit_logs WHERE created_at < DATE_SUB(NOW(), INTERVAL 180 DAY)");
+        }
+        $stmtAuditPrune->execute();
+        $prunedAuditCount = $stmtAuditPrune->rowCount();
+    } catch (\Throwable $e) {}
+
+    $steps[] = [
+        'name' => 'Pembersihan Audit Log Lama (> 180 Hari)',
+        'status' => 'success',
+        'detail' => ($prunedAuditCount > 0)
+            ? "{$prunedAuditCount} rekaman audit lama (> 180 hari) berhasil dibersihkan."
+            : "Seluruh rekaman audit masih dalam rentang 180 hari terakhir."
     ];
 
     // 5. STORAGE SAVINGS ANALYSIS

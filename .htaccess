@@ -48,10 +48,14 @@ Options -Indexes
     RewriteRule ^(.*)$ $1.php [L,QSA]
 </IfModule>
 
-# 4. Security Headers (Anti-Clickjacking, MIME Sniffing & XSS Protection)
+# 4. Security Headers & Static Asset Browser Caching
 <IfModule mod_headers.c>
     Header set X-Content-Type-Options "nosniff"
     Header set X-XSS-Protection "1; mode=block"
     Header set X-Frame-Options "SAMEORIGIN"
     Header set Referrer-Policy "strict-origin-when-cross-origin"
+
+    <FilesMatch "\.(css|js|png|jpe?g|webp|gif|svg|ico|woff2?)$">
+        Header set Cache-Control "public, max-age=604800, stale-while-revalidate=86400"
+    </FilesMatch>
 </IfModule>

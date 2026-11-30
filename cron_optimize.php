@@ -17,6 +17,7 @@ if (php_sapi_name() !== 'cli' && empty($_GET['cron_key'])) {
 
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/includes/audit.php';
+require_once __DIR__ . '/includes/optimize_helper.php';
 
 echo "[" . date('Y-m-d H:i:s') . "] Memulai proses auto-optimise APSD...\n";
 
@@ -143,6 +144,15 @@ try {
     if ($optimizedPhotos > 0) {
         $freedBytes += $photoFreed;
         echo "- Optimasi foto selesai ({$optimizedPhotos} foto dikompresi, hemat: {$photoFreed} bytes).\n";
+    }
+
+    // 3B. Cleanup Orphan Upload Files (> 24 hours)
+    if ($uploadsBase && is_dir($uploadsBase)) {
+        $orphanRes = cleanup_orphan_uploads($pdo, $uploadsBase);
+        if (!empty($orphanRes['deleted_count'])) {
+            $freedBytes += (int)$orphanRes['freed_bytes'];
+            echo "- Pembersihan foto yatim selesai ({$orphanRes['deleted_count']} file dihapus, hemat: {$orphanRes['freed_bytes']} bytes).\n";
+        }
     }
 
     // 4. Deactivate Expired Shares
