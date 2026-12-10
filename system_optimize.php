@@ -89,7 +89,7 @@ $tempFilesSize = 0;
 if (is_dir($tempDir)) {
     $scanned = scandir($tempDir);
     foreach ($scanned as $f) {
-        if ($f === '.' || $f === '..' || $f === '.gitignore' || $f === '.htaccess') continue;
+        if (strpos($f, '.') === 0) continue;
         $fp = $tempDir . '/' . $f;
         if (is_file($fp)) {
             $tempFilesCount++;

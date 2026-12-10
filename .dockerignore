@@ -1,6 +1,10 @@
 .git
 .agents
 .gemini
+scratch
+tests
+hasil contoh
 *.pdf
+*.bak
 test.db
 uploads/temp

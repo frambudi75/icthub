@@ -35,11 +35,11 @@ RUN curl -fsSL -o /tmp/redis.tar.gz https://github.com/phpredis/phpredis/archive
     && rm -rf /tmp/redis /tmp/redis.tar.gz \
     || (pecl install redis && docker-php-ext-enable redis)
 
-# Enable Apache mod_rewrite & headers, and configure AllowOverride All for .htaccess
-RUN a2enmod rewrite headers \
+# Enable Apache mod_rewrite, headers & deflate (gzip compression), and configure AllowOverride All for .htaccess
+RUN a2enmod rewrite headers deflate \
     && sed -i '/<Directory \/var\/www\/>/,/<\/Directory>/ s/AllowOverride None/AllowOverride All/' /etc/apache2/apache2.conf
 
-# Configure PHP settings for high upload limits and large forms (PM reports have up to 48 photos)
+# Configure PHP settings for high upload limits, OPcache & large forms
 RUN { \
     echo 'upload_max_filesize = 64M'; \
     echo 'post_max_size = 128M'; \
@@ -49,6 +49,12 @@ RUN { \
     echo 'max_input_time = 300'; \
     echo 'max_input_vars = 5000'; \
     echo 'date.timezone = Asia/Jakarta'; \
+    echo 'opcache.enable = 1'; \
+    echo 'opcache.memory_consumption = 128'; \
+    echo 'opcache.interned_strings_buffer = 16'; \
+    echo 'opcache.max_accelerated_files = 10000'; \
+    echo 'opcache.validate_timestamps = 1'; \
+    echo 'opcache.revalidate_freq = 2'; \
     } > /usr/local/etc/php/conf.d/apsd-limits.ini
 
 # Set working directory
