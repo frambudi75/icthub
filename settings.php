@@ -15,6 +15,7 @@ $successMsg = '';
 $errorMsg = '';
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
+    require_valid_csrf(false);
     try {
         $defaultLeader = trim($_POST['default_team_leader'] ?? '');
         $leaderRole = trim($_POST['default_leader_role'] ?? '');

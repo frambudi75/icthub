@@ -56,6 +56,7 @@ if (!is_logged_in() || !has_role('superadmin')) {
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     send_opt_json(['success' => false, 'message' => 'Metode request tidak diizinkan.'], 405);
 }
+require_valid_csrf(true);
 
 $pdo = get_db_connection();
 $steps = [];

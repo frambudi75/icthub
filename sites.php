@@ -13,6 +13,10 @@ $pdo = get_db_connection();
 $message = '';
 $messageType = '';
 
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
+    require_valid_csrf(false);
+}
+
 // Handle Add Site
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'add_site') {
     $site_name = trim($_POST['site_name'] ?? '');

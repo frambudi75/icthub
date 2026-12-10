@@ -199,19 +199,17 @@ function auto_repair_database(PDO $pdo, bool $forceCheck = false): array {
         'message' => 'Basis data dalam kondisi optimal dan seluruh tabel utuh.'
     ];
 
-    // Fast in-memory guard for standard web requests (verify table count before bypassing)
-    if (!$forceCheck && $dbVerifiedInProcess) {
-        $fastCount = 0;
-        try {
-            if ($driver === 'sqlite') {
-                $fastCount = (int)$pdo->query("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")->fetchColumn();
-            } else {
-                $fastCount = (int)$pdo->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()")->fetchColumn();
-            }
-        } catch (Exception $e) {}
-
-        if ($fastCount >= count($requiredTables)) {
-            $report['existing_count'] = $fastCount;
+    // Fast cross-worker file flag guard for standard web requests (skips metadata queries for 1 hour)
+    $flagDir = __DIR__ . '/../uploads/temp';
+    $flagFile = $flagDir . '/.db_verified_' . $driver;
+    if (!$forceCheck) {
+        if ($dbVerifiedInProcess || (file_exists($flagFile) && (time() - (int)@filemtime($flagFile)) < 3600)) {
+            $dbVerifiedInProcess = true;
+        if (!is_dir($flagDir)) {
+            @mkdir($flagDir, 0777, true);
+        }
+        @file_put_contents($flagFile, date('c'));
+            $report['existing_count'] = count($requiredTables);
             return $report;
         }
     }
@@ -407,6 +405,10 @@ function auto_repair_database(PDO $pdo, bool $forceCheck = false): array {
         }
 
         $dbVerifiedInProcess = true;
+        if (!is_dir($flagDir)) {
+            @mkdir($flagDir, 0777, true);
+        }
+        @file_put_contents($flagFile, date('c'));
     } catch (Exception $eGlobal) {
         $report['is_healthy'] = false;
         $report['message'] = "Peringatan auto-repair: " . $eGlobal->getMessage();

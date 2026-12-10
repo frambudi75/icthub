@@ -46,6 +46,9 @@ $pdo = get_db_connection();
 $driver = strtolower($pdo->getAttribute(PDO::ATTR_DRIVER_NAME));
 
 $method = $_SERVER['REQUEST_METHOD'];
+if ($method === 'POST') {
+    require_valid_csrf(true);
+}
 $action = trim($_POST['action'] ?? $_GET['action'] ?? 'list');
 
 try {

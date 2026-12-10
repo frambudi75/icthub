@@ -22,7 +22,52 @@ $sysAppLogo = get_system_setting('app_logo_path', 'assets/img/logo_ias.png?v=3')
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="csrf-token" content="<?= htmlspecialchars(csrf_token()) ?>">
   <title><?= htmlspecialchars($page_title) ?> - <?= htmlspecialchars($sysAppTitle) ?></title>
+  <script>
+  (function () {
+    var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    var csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
+    if (!csrfToken) return;
+
+    function attachCsrfToForm(form) {
+      if (!form || (form.method || '').toUpperCase() !== 'POST') return;
+      var existing = form.querySelector('input[name="csrf_token"]');
+      if (!existing) {
+        existing = document.createElement('input');
+        existing.type = 'hidden';
+        existing.name = 'csrf_token';
+        form.appendChild(existing);
+      }
+      existing.value = csrfToken;
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      document.querySelectorAll('form[method="POST"], form[method="post"]').forEach(attachCsrfToForm);
+    });
+    document.addEventListener('submit', function (e) {
+      if (e.target && e.target.tagName === 'FORM') attachCsrfToForm(e.target);
+    }, true);
+
+    if (window.fetch) {
+      var origFetch = window.fetch;
+      window.fetch = function (input, init) {
+        init = init || {};
+        var method = (init.method || (input && input.method) || 'GET').toUpperCase();
+        var urlStr = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+        var isSameOrigin = !urlStr.startsWith('http') || urlStr.startsWith(window.location.origin);
+        if (isSameOrigin && (method === 'POST' || method === 'PUT' || method === 'DELETE')) {
+          if (init.headers instanceof Headers) {
+            if (!init.headers.has('X-CSRF-Token')) init.headers.set('X-CSRF-Token', csrfToken);
+          } else {
+            init.headers = Object.assign({}, init.headers || {}, { 'X-CSRF-Token': csrfToken });
+          }
+        }
+        return origFetch.call(this, input, init);
+      };
+    }
+  })();
+  </script>
   
   <!-- PWA Meta Tags -->
   <link rel="manifest" href="manifest.json?v=<?= file_exists(__DIR__ . '/../manifest.json') ? filemtime(__DIR__ . '/../manifest.json') : time() ?>">

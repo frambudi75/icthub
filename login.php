@@ -43,6 +43,7 @@ if (isset($_GET['expired'])) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_valid_csrf(false);
     $username = trim($_POST['username'] ?? '');
     $password = $_POST['password'] ?? '';
 
@@ -1058,6 +1059,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <?php endif; ?>
 
       <form method="POST" action="" id="login_form">
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token()) ?>">
         <input type="hidden" name="redirect" value="<?= htmlspecialchars($_POST['redirect'] ?? $_GET['redirect'] ?? '') ?>">
         <div class="form-group" style="margin-bottom: 1.25rem;">
           <label class="form-label" for="username" style="font-weight: 600; font-size: 0.875rem;">Username</label>

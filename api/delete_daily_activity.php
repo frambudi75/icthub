@@ -29,6 +29,7 @@ if (!is_logged_in()) {
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     send_json_response(['success' => false, 'message' => 'Metode request tidak diizinkan.'], 405);
 }
+require_valid_csrf(true);
 
 $currentUser = current_user();
 $userId = (int)($currentUser['id'] ?? 0);

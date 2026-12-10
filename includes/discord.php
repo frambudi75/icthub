@@ -189,7 +189,7 @@ function generate_shift_pdf_file(int $shiftId): ?string {
         $scriptDir = dirname($scriptDir);
     }
     $basePath = ($scriptDir === '/' || $scriptDir === '\\') ? '' : rtrim(str_replace('\\', '/', $scriptDir), '/');
-    $pdfToken = hash_hmac('sha256', (string)$shiftId, 'apsd_internal_secret_2026');
+    $pdfToken = hash_hmac('sha256', (string)$shiftId, function_exists('get_internal_pdf_secret') ? get_internal_pdf_secret() : (getenv('APP_SECRET') ?: hash('sha256', __DIR__)));
     $internalUrl = "http://127.0.0.1{$portSuffix}{$basePath}/print_shift.php?shift_id={$shiftId}&pdf_token={$pdfToken}";
 
     $cmd = sprintf(

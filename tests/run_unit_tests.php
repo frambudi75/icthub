@@ -121,5 +121,21 @@ $afterRollback = $pdo->prepare("SELECT COUNT(*) FROM assets WHERE asset_code = ?
 $afterRollback->execute([$testCode]);
 assert_equals(0, (int)$afterRollback->fetchColumn(), 'Transaction rollback leaves zero test artifacts in DB');
 
+// 7. CSRF Token Generation & Verification
+$tok = csrf_token();
+assert_true(strlen($tok) === 64, 'csrf_token generates 64-char hex token');
+assert_true(verify_csrf_token($tok) === true, 'verify_csrf_token accepts valid session token');
+assert_true(verify_csrf_token('invalid_token') === false, 'verify_csrf_token rejects tampered token');
+assert_true(verify_csrf_token(null) === false, 'verify_csrf_token rejects null token');
+
+// 8. Internal PDF Secret (No Hardcoded Static Secret)
+$pdfSecret = get_internal_pdf_secret();
+assert_true(strlen($pdfSecret) >= 32, 'get_internal_pdf_secret returns >= 32 char secret');
+assert_true($pdfSecret !== 'apsd_internal_secret_2026', 'get_internal_pdf_secret does not use old hardcoded secret');
+
+// 9. Cached auto_repair_database fast-path
+$fastRepair = auto_repair_database($pdo, false);
+assert_true($fastRepair['is_healthy'] === true, 'Cached auto_repair_database fast-path returns healthy');
+
 echo "\n=== Summary: {$passed} passed, {$failed} failed ===\n";
 exit($failed > 0 ? 1 : 0);

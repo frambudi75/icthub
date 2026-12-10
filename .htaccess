@@ -21,6 +21,7 @@ Options -Indexes
     RewriteRule ^config(/.*)?$ - [F,L,NC]
     RewriteRule ^includes(/.*)?$ - [F,L,NC]
     RewriteRule ^docs(/.*)?$ - [F,L,NC]
+    RewriteRule ^(scratch|tests)(/.*)?$ - [F,L,NC]
     RewriteRule ^\.git(/.*)?$ - [F,L,NC]
     RewriteRule ^(\.env|\.gitignore|Dockerfile|docker-compose.*|entrypoint\.sh)$ - [F,L,NC]
     RewriteRule \.(sqlite|db|log|ini|sql|bak|old|env|yml|yaml|sh|md)$ - [F,L,NC]

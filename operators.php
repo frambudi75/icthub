@@ -21,6 +21,7 @@ if (!is_dir($uploadDir)) {
 
 // Handle POST actions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_valid_csrf(false);
     $action = $_POST['action'] ?? '';
 
     // 1. TAMBAH OPERATOR BARU

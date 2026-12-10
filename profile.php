@@ -29,6 +29,7 @@ if (!$userData) {
 
 // Tangani aksi form POST
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
+    require_valid_csrf(false);
     $action = trim($_POST['action'] ?? '');
 
     // 1. UPDATE INFORMASI PROFIL

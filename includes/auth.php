@@ -218,12 +218,63 @@ function can_assign_role(string $role_to_assign): bool {
 /**
  * Enforce login on protected pages
  */
+function get_internal_pdf_secret(): string {
+    $envSecret = getenv('APP_SECRET');
+    if (is_string($envSecret) && strlen($envSecret) >= 16) {
+        return $envSecret;
+    }
+    if (function_exists('get_system_setting')) {
+        $stored = get_system_setting('internal_pdf_secret', '');
+        if (!empty($stored)) {
+            return $stored;
+        }
+        try {
+            $generated = bin2hex(random_bytes(32));
+            $pdo = get_db_connection();
+            $stmt = $pdo->prepare("INSERT INTO system_settings (setting_key, setting_value) VALUES ('internal_pdf_secret', ?)");
+            $stmt->execute([$generated]);
+            return $generated;
+        } catch (\Throwable $e) {}
+    }
+    return hash('sha256', __DIR__ . '|' . php_uname('n'));
+}
+
+function csrf_token(): string {
+    start_secure_session();
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf_token'];
+}
+
+function verify_csrf_token(?string $token): bool {
+    start_secure_session();
+    if (empty($_SESSION['csrf_token']) || empty($token)) {
+        return false;
+    }
+    return hash_equals($_SESSION['csrf_token'], (string)$token);
+}
+
+function require_valid_csrf(bool $jsonResponse = false): void {
+    $token = $_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
+    if (!verify_csrf_token($token)) {
+        if ($jsonResponse) {
+            http_response_code(403);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['success' => false, 'message' => 'Token keamanan (CSRF) tidak valid atau kedaluwarsa. Muat ulang halaman.']);
+            exit;
+        }
+        http_response_code(403);
+        die('Token keamanan (CSRF) tidak valid atau kedaluwarsa. Silakan kembali dan muat ulang halaman.');
+    }
+}
+
 function require_login(): void {
     // Allow internal CLI / headless browser PDF generator with signed token
     if (!empty($_GET['pdf_token'])) {
         $targetId = (string)($_GET['id'] ?? $_GET['shift_id'] ?? $_GET['month'] ?? '');
         if ($targetId !== '') {
-            $expectedToken = hash_hmac('sha256', $targetId, 'apsd_internal_secret_2026');
+            $expectedToken = hash_hmac('sha256', $targetId, get_internal_pdf_secret());
             if (hash_equals($expectedToken, (string)$_GET['pdf_token'])) {
                 return;
             }

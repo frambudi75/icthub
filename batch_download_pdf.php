@@ -85,7 +85,7 @@ foreach ($reports as $report) {
 
     if (!file_exists($pdfPath) || filesize($pdfPath) < 30000) {
         if ($browserBin) {
-            $pdfToken = hash_hmac('sha256', (string)$rId, 'apsd_internal_secret_2026');
+            $pdfToken = hash_hmac('sha256', (string)$rId, get_internal_pdf_secret());
             $internalUrl = "http://127.0.0.1{$portSuffix}{$basePath}/{$printFile}?id={$rId}&pdf_token={$pdfToken}";
 
             $cmd = sprintf(

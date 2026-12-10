@@ -30,6 +30,7 @@ if (!is_logged_in()) {
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     send_json_response(['success' => false, 'message' => 'Metode request tidak diizinkan.'], 405);
 }
+require_valid_csrf(true);
 
 if (!has_role('superadmin')) {
     send_json_response(['success' => false, 'message' => 'Akses ditolak: Hanya Superadmin yang berwenang menghapus laporan shift.'], 403);

@@ -44,6 +44,10 @@ try {
 
     $action = $_POST['action'] ?? $_GET['action'] ?? 'list';
 
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+        require_valid_csrf(true);
+    }
+
     // Shared filter builder for list & export_csv
     $buildAssetFilter = static function () use (&$params): string {
         $search = trim($_GET['search'] ?? '');
@@ -318,8 +322,9 @@ try {
             send_inventory_json_response(['success' => false, 'message' => 'Nama perangkat wajib diisi.'], 400);
         }
 
+        $isAutoCode = empty($assetCode);
         // Auto-generate code if empty
-        if (empty($assetCode)) {
+        if ($isAutoCode) {
             $year = date('Y');
             $maxNumStmt = $pdo->query("SELECT MAX(id) FROM assets");
             $nextNum = ((int)$maxNumStmt->fetchColumn()) + 1;
@@ -456,7 +461,7 @@ try {
                 'asset_id' => $id
             ]);
         } else {
-            // Insert
+            // Insert (retry auto-code up to 3 times if concurrent insert causes duplicate key)
             $insertSql = "
                 INSERT INTO assets (
                     asset_code, name, category_id, category_name, site_id,
@@ -465,13 +470,29 @@ try {
                     next_maintenance_date, price, status, photo_path, notes, created_by, created_at, updated_at
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ";
-            $stmt = $pdo->prepare($insertSql);
-            $stmt->execute([
-                $assetCode, $name, $categoryId, $categoryName, $siteId,
-                $locationDetail, $brand, $modelType, $serialNumber,
-                $macAddress, $ipAddress, $purchaseDate, $warrantyExpiry,
-                $nextMaintenanceDate, $price, $status, $photoPath, $notes, $userId, $now, $now
-            ]);
+            $inserted = false;
+            for ($attempt = 0; $attempt < 3; $attempt++) {
+                try {
+                    $stmt = $pdo->prepare($insertSql);
+                    $stmt->execute([
+                        $assetCode, $name, $categoryId, $categoryName, $siteId,
+                        $locationDetail, $brand, $modelType, $serialNumber,
+                        $macAddress, $ipAddress, $purchaseDate, $warrantyExpiry,
+                        $nextMaintenanceDate, $price, $status, $photoPath, $notes, $userId, $now, $now
+                    ]);
+                    $inserted = true;
+                    break;
+                } catch (\PDOException $eDup) {
+                    $isDup = ($eDup->getCode() === '23000' || stripos($eDup->getMessage(), 'UNIQUE') !== false || stripos($eDup->getMessage(), 'Duplicate') !== false);
+                    if ($isAutoCode && $isDup && $attempt < 2) {
+                        $maxNumStmt = $pdo->query("SELECT MAX(id) FROM assets");
+                        $nextNum = ((int)$maxNumStmt->fetchColumn()) + 1 + $attempt + 1;
+                        $assetCode = sprintf("AST-KNO-%s-%04d", date('Y'), $nextNum);
+                        continue;
+                    }
+                    throw $eDup;
+                }
+            }
 
             $newId = (int)$pdo->lastInsertId();
 

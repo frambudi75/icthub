@@ -85,6 +85,7 @@ try {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         send_backup_json_response(['success' => false, 'message' => 'Metode request tidak diizinkan.'], 405);
     }
+    require_valid_csrf(true);
 
     // 2. Buat Cadangan Baru
     if ($action === 'create') {
