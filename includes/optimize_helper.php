@@ -19,7 +19,7 @@ function cleanup_orphan_uploads(PDO $pdo, string $uploadsRoot): array {
     // Kumpulkan seluruh path relatif yang masih aktif direferensikan di database
     $referenced = [];
     $queries = [
-        "SELECT photo_path AS p FROM pm_photos WHERE photo_path IS NOT NULL AND photo_path != ''",
+        "SELECT image_path AS p FROM pm_photos WHERE image_path IS NOT NULL AND image_path != ''",
         "SELECT photo_path AS p FROM daily_activity_photos WHERE photo_path IS NOT NULL AND photo_path != ''",
         "SELECT photo_path AS p FROM assets WHERE photo_path IS NOT NULL AND photo_path != ''",
         "SELECT photo_evidence AS p FROM asset_logs WHERE photo_evidence IS NOT NULL AND photo_evidence != ''",
