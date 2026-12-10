@@ -1199,10 +1199,15 @@ function startBackupProcess(type, target) {
   safeFetchJson('api/run_backup.php', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ action: 'create', type: type })
+    body: new URLSearchParams({ action: 'create_async', type: type })
+  })
+  .then(startRes => {
+    if (!startRes.success || !startRes.job_id) throw new Error(startRes.message || 'Gagal memulai cadangan');
+    logToConsole('Proses latar belakang dimulai (Anti-Timeout Cloudflare)...', '#38bdf8');
+    return pollBackupJob(startRes.job_id, title);
   })
   .then(res => {
-    if (!res.success) throw new Error(res.message || 'Gagal membuat cadangan');
+    if (!res.success || !res.data) throw new Error(res.message || 'Gagal membuat cadangan');
 
     const data = res.data;
     logToConsole('Arsip berhasil dibuat: ' + data.filename + ' (' + data.size_formatted + ')', '#4ade80');
@@ -1215,21 +1220,26 @@ function startBackupProcess(type, target) {
       return safeFetchJson('api/run_backup.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ action: 'send_discord', filename: data.filename })
+        body: new URLSearchParams({ action: 'send_discord_async', filename: data.filename })
+      })
+      .then(sRes => {
+        if (!sRes.success || !sRes.job_id) throw new Error(sRes.message || 'Gagal memulai pengiriman Discord');
+        return pollBackupJob(sRes.job_id, title);
       })
       .then(dRes => {
         clearInterval(consoleTimer);
         spinner.style.display = 'none';
+        const dData = dRes.data || dRes;
 
         if (dRes.success) {
           title.textContent = 'Cadangan Sukses Terkirim ke Discord!';
-          logToConsole('SUKSES: ' + dRes.message, '#4ade80');
-          alert('Pencadangan sukses!\nBerkas telah terkirim ke Discord dalam ' + dRes.total_parts + ' bagian.');
+          logToConsole('SUKSES: ' + (dData.message || dRes.message), '#4ade80');
+          alert('Pencadangan sukses!\nBerkas telah terkirim ke Discord dalam ' + (dData.total_parts || 1) + ' bagian.');
           setTimeout(() => { window.location.reload(); }, 1500);
         } else {
           title.textContent = 'Peringatan Pengiriman Discord';
-          logToConsole('GAGAL: ' + dRes.message, '#f87171');
-          alert('Arsip tersimpan di server, namun gagal terkirim ke Discord:\n' + dRes.message);
+          logToConsole('GAGAL: ' + (dData.message || dRes.message), '#f87171');
+          alert('Arsip tersimpan di server, namun gagal terkirim ke Discord:\n' + (dData.message || dRes.message));
           setTimeout(() => { window.location.reload(); }, 2000);
         }
       });
@@ -1250,6 +1260,33 @@ function startBackupProcess(type, target) {
     title.textContent = 'Proses Terhenti Karena Kesalahan';
     logToConsole('ERROR: ' + err.message, '#f87171');
     alert('Terjadi kesalahan pencadangan:\n' + err.message);
+  });
+}
+
+function pollBackupJob(jobId, titleEl) {
+  let lastStep = '';
+  return new Promise((resolve, reject) => {
+    const check = () => {
+      safeFetchJson('api/run_backup.php?action=job_status&job_id=' + encodeURIComponent(jobId) + '&t=' + Date.now())
+        .then(st => {
+          if (st.step && st.step !== lastStep) {
+            lastStep = st.step;
+            logToConsole(st.step, '#94a3b8');
+            if (titleEl) titleEl.textContent = st.step;
+          }
+          if (st.status === 'done') {
+            resolve(st);
+          } else if (st.status === 'error') {
+            reject(new Error(st.message || 'Proses gagal di latar belakang.'));
+          } else {
+            setTimeout(check, 2500);
+          }
+        })
+        .catch(() => {
+          setTimeout(check, 3000);
+        });
+    };
+    setTimeout(check, 1500);
   });
 }
 
@@ -1281,20 +1318,25 @@ function sendExistingToDiscord(filename) {
   safeFetchJson('api/run_backup.php', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ action: 'send_discord', filename: filename })
+    body: new URLSearchParams({ action: 'send_discord_async', filename: filename })
+  })
+  .then(sRes => {
+    if (!sRes.success || !sRes.job_id) throw new Error(sRes.message || 'Gagal memulai pengiriman Discord');
+    return pollBackupJob(sRes.job_id, title);
   })
   .then(res => {
     clearInterval(consoleTimer);
     spinner.style.display = 'none';
+    const dData = res.data || res;
 
     if (res.success) {
       title.textContent = 'Cadangan Sukses Terkirim ke Discord!';
-      logToConsole('SUKSES: ' + res.message, '#4ade80');
-      alert('Berkas cadangan "' + filename + '" berhasil dikirim ke Discord dalam ' + res.total_parts + ' bagian.');
+      logToConsole('SUKSES: ' + (dData.message || res.message), '#4ade80');
+      alert('Berkas cadangan "' + filename + '" berhasil dikirim ke Discord dalam ' + (dData.total_parts || 1) + ' bagian.');
     } else {
       title.textContent = 'Gagal Mengirim ke Discord';
-      logToConsole('GAGAL: ' + res.message, '#f87171');
-      alert('Gagal mengirim ke Discord:\n' + res.message);
+      logToConsole('GAGAL: ' + (dData.message || res.message), '#f87171');
+      alert('Gagal mengirim ke Discord:\n' + (dData.message || res.message));
     }
   })
   .catch(err => {

@@ -82,10 +82,65 @@ try {
         exit;
     }
 
+    // 1B. Polling Status Background Job (Anti-Cloudflare 524 Timeout)
+    if ($action === 'job_status') {
+        $jobId = preg_replace('/[^a-zA-Z0-9_\-]/', '', $_GET['job_id'] ?? '');
+        if ($jobId === '') {
+            send_backup_json_response(['success' => false, 'message' => 'Job ID tidak valid.'], 400);
+        }
+        $jobFile = __DIR__ . '/../uploads/temp/backup_job_' . $jobId . '.json';
+        if (!file_exists($jobFile)) {
+            send_backup_json_response(['success' => false, 'message' => 'Status pekerjaan cadangan tidak ditemukan.'], 404);
+        }
+        $data = json_decode((string)@file_get_contents($jobFile), true);
+        if (!is_array($data)) {
+            send_backup_json_response(['status' => 'running', 'step' => 'Memproses cadangan...']);
+        }
+        send_backup_json_response($data);
+    }
+
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         send_backup_json_response(['success' => false, 'message' => 'Metode request tidak diizinkan.'], 405);
     }
     require_valid_csrf(true);
+
+    // Helper untuk meluncurkan worker background CLI (non-blocking)
+    $launchBackupWorker = static function (string $jobId, array $args): void {
+        $tempDir = __DIR__ . '/../uploads/temp';
+        if (!is_dir($tempDir)) @mkdir($tempDir, 0777, true);
+        $jobFile = $tempDir . '/backup_job_' . $jobId . '.json';
+        @file_put_contents($jobFile, json_encode(['status' => 'running', 'step' => 'Memulai proses latar belakang...', 'updated_at' => date('c')]));
+
+        $phpBin = defined('PHP_BINARY') && PHP_BINARY ? PHP_BINARY : 'php';
+        $script = realpath(__DIR__ . '/../cron_backup.php');
+        $cmdArgs = array_map('escapeshellarg', $args);
+        $cmdLine = escapeshellarg($phpBin) . ' ' . escapeshellarg($script) . ' ' . implode(' ', $cmdArgs);
+
+        if (stripos(PHP_OS_FAMILY, 'Windows') !== false) {
+            @pclose(@popen('start /B "" ' . $cmdLine . ' > NUL 2>&1', 'r'));
+        } else {
+            @exec($cmdLine . ' > /dev/null 2>&1 &');
+        }
+    };
+
+    // 2A. Buat Cadangan Baru Secara Asinkron (Anti-Timeout Cloudflare 524)
+    if ($action === 'create_async') {
+        $type = in_array($_POST['type'] ?? 'full', ['full', 'db', 'files'], true) ? $_POST['type'] : 'full';
+        $jobId = bin2hex(random_bytes(8));
+        $launchBackupWorker($jobId, ['--job-id=' . $jobId, '--job-action=create', '--type=' . $type, '--discord=0']);
+        send_backup_json_response(['success' => true, 'job_id' => $jobId, 'message' => 'Proses pencadangan dimulai di latar belakang.']);
+    }
+
+    // 3A. Kirim Cadangan ke Discord Secara Asinkron (Anti-Timeout Cloudflare 524)
+    if ($action === 'send_discord_async') {
+        $filename = basename($_POST['filename'] ?? '');
+        if (empty($filename)) {
+            send_backup_json_response(['success' => false, 'message' => 'Nama berkas cadangan belum ditentukan.'], 400);
+        }
+        $jobId = bin2hex(random_bytes(8));
+        $launchBackupWorker($jobId, ['--job-id=' . $jobId, '--job-action=send_discord', '--filename=' . $filename]);
+        send_backup_json_response(['success' => true, 'job_id' => $jobId, 'message' => 'Pengiriman ke Discord dimulai di latar belakang.']);
+    }
 
     // 2. Buat Cadangan Baru
     if ($action === 'create') {
